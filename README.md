@@ -52,7 +52,18 @@ other sessions can open the bundled browser UI.
 
 ### DeepSeek Harness
 
-`dsh plugin` forwards to pnpm, so install straight from this repository:
+In DSH Web, enable **Custom plugin indexes** under **Plugins → Experimental
+plugins**. Then go to **Plugins → Discover → Add index source** and add this URL:
+
+```text
+https://raw.githubusercontent.com/depie99/atl-marketplace/main/dsh-index.json
+```
+
+Find **Agent Trust Ladder** in Discover and choose **Install**. DSH shows the
+source and version before you confirm. The index only needs to be added once per
+profile.
+
+For CLI-only profiles, install with:
 
 ```sh
 dsh plugin --profile web add "github:depie99/atl-marketplace#path:deepseek"
@@ -115,7 +126,12 @@ and invoke `$atl` with the problem. Full guide:
 Marketplaces cache installed versions. After a new release is announced, refresh:
 
 - ZCode / Claude Code: `/plugin` → marketplace `atl-marketplace` → update
-- DeepSeek Harness: re-run `dsh plugin add github:depie99/atl-marketplace#path:deepseek`
+- DeepSeek Harness Web: open **Plugins → Discover → ATL Marketplace** and
+  select **Update** when a newer compatible release is offered. DSH handles
+  confirmation and tells you if a restart is needed.
+- DeepSeek development links: DSH loads the linked local directory. To move to
+  published releases, remove the linked ATL install through **Plugins → Installed**
+  and install ATL from Discover. The checkout remains on disk.
 
 ## Releases
 
@@ -123,6 +139,11 @@ Each release mirrors the build output of
 [depie99/Agent-Trust-Ladder](https://github.com/depie99/Agent-Trust-Ladder) (`dist/atl-plugin-<version>`),
 with marketplace manifests named `atl-marketplace`. Files are stored byte-exact so skill tree
 hashes and verification tooling match the source release.
+
+For each new DeepSeek release, add the package version, publish timestamp,
+full marketplace release commit, and `engines.dsh` value to `dsh-index.json`
+after the release commit is on `main`. DSH compares published package versions
+to decide when to offer an update.
 
 ## License
 

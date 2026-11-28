@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "title": "ATL Marketplace",
+  "plugins": [
+    {
+      "name": "@depie99/atl-plugin",
+      "title": "Agent Trust Ladder",
+      "description": "Plan, run, and review engineering work in DeepSeek Harness.",
+      "repository": {
+        "url": "https://github.com/depie99/atl-marketplace",
+        "directory": "deepseek"
+      },
+      "versions": [
+        {
+          "version": "0.6.22",
+          "publishTimestamp": 1795863397,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/depie99/atl-marketplace",
+            "commit": "92f4540bbe9af41ca02c4051d41a034da1e75185",
+            "path": "deepseek"
+          },
+          "engines": { "dsh": ">=0.2.2-rc.1 <0.3.0" }
+        }
+      ]
+    }
+  ]
+}
