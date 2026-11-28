@@ -1,6 +1,6 @@
 // Runs inside the same-origin DSH frame; all ATL traffic uses the authenticated
 // host connection route, including snapshots and dynamically loaded diagrams.
-export async function frameBootstrap({ id, theme }) {
+export async function frameBootstrap({ id, theme, page }) {
   const nativeFetch = window.fetch.bind(window);
   const endpoint = new URL('api/atl/request', parent.document.baseURI).href;
   const asset = path => new URL(`api/atl/asset?id=${encodeURIComponent(id)}&path=${encodeURIComponent(path)}`, parent.document.baseURI).href;
@@ -18,27 +18,28 @@ export async function frameBootstrap({ id, theme }) {
     close() { this.readyState = 2; clearTimeout(this.timer); this.controller.abort(); }
     // Each poll carries the newest cursor, so an unchanged workspace costs a tiny
     // liveness block instead of a full snapshot re-download every two seconds.
-    eventsUrl() { return `${this.sourceUrl.split('?')[0]}?cursor=${this.cursor}`; }
+    eventsUrl() { return `/api/snapshot?cursor=${this.cursor}`; }
     async poll() {
       try {
         const response = await panelFetch(this.eventsUrl(), { signal: this.controller.signal });
         if (!response.ok) throw new Error(`Snapshot failed (${response.status})`);
+        const frame = await response.json();
         if (this.readyState === 2) return;
         this.readyState = 1;
-        for (const block of (await response.text()).split('\n\n')) {
-          const lines = block.split('\n');
-          const data = lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
-          if (data) {
-            try { const parsedCursor = Number(JSON.parse(data).cursor); if (Number.isFinite(parsedCursor) && parsedCursor !== this.cursor) this.cursor = parsedCursor; } catch { /* blocks without a cursor keep the current one */ }
-            this.dispatchEvent(new MessageEvent(lines.find(line => line.startsWith('event:'))?.slice(6).trim() || 'message', { data }));
-          }
-        }
+        if (Number.isFinite(frame.cursor)) this.cursor = frame.cursor;
+        this.dispatchEvent(new MessageEvent(frame.unchanged ? 'unchanged' : 'snapshot', { data: JSON.stringify({ snapshot: frame, cursor: this.cursor }) }));
         this.timer = setTimeout(() => this.poll(), 2000);
-      } catch (error) { if (this.readyState !== 2) { this.readyState = 0; this.onerror?.(error); } }
+      } catch (error) {
+        if (this.readyState === 2) return;
+        this.readyState = 0;
+        this.onerror?.(error);
+        if (this.readyState !== 2) this.timer = setTimeout(() => this.poll(), 4000);
+      }
     }
   }
   try {
     document.documentElement.dataset.atlContext = 'plugin';
+    if (page) document.documentElement.dataset.atlInitialPage = page;
     localStorage.setItem('atl-cp-theme', theme);
     window.fetch = panelFetch;
     window.EventSource = PanelEventSource;
@@ -53,6 +54,11 @@ export async function frameBootstrap({ id, theme }) {
       if (value && !/^(data:|https?:)/.test(value)) el.setAttribute(key, asset(value));
     });
     document.head.replaceChildren(...source.head.childNodes);
+    if (page) {
+      const style = document.createElement('style');
+      style.textContent = '#mobile { display: none !important; } html[data-atl-context="plugin"] body { padding-bottom: 0; }';
+      document.head.append(style);
+    }
     document.body.replaceChildren(...source.body.childNodes);
     for (const original of scripts) {
       const script = document.createElement('script');

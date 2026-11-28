@@ -1,7 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 const h = React.createElement;
 const PANEL = 'atl-control-plane';
-export const inject = ['slots', 'layout'];
+const SIDEBAR = '@depie99/atl-plugin/work';
+export const inject = ['slots', 'layout', 'sidebarRightTabs'];
+
+const views = [
+  ['overview', 'Overview'], ['studio', 'Planning'], ['tasks', 'Run tasks'],
+  ['shipped', 'Evidence'], ['attention', 'Attention'], ['batches', 'Overnight'],
+];
 
 const WORKSPACE_KEY = 'atl-dsh-workspace';
 const WORKSPACE_LIST_KEY = 'atl-dsh-workspaces';
@@ -93,8 +99,60 @@ export function AtlPanel() {
       error ? h('p', { role: 'alert' }, error) : null));
 }
 
+function AtlSidebar({ layout }) {
+  const [view, setView] = useState('overview');
+  const [panel, setPanel] = useState(recallPanel);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function connect() {
+      try {
+        const response = await fetch(new URL('api/atl/open', document.baseURI), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ project: recallProject() || '' }),
+          signal: controller.signal,
+        });
+        const opened = await response.json();
+        if (!response.ok) throw new Error(opened.error || `Could not open ATL (${response.status})`);
+        if (!controller.signal.aborted) {
+          rememberPanel(opened);
+          setPanel(opened);
+        }
+      } catch (failure) {
+        if (!controller.signal.aborted) setError(failure.message);
+      }
+    }
+    void connect();
+    return () => controller.abort();
+  }, [retry]);
+
+  const frame = panel && new URL('api/atl/view', document.baseURI);
+  if (frame) {
+    frame.searchParams.set('id', panel.id);
+    frame.searchParams.set('page', view);
+  }
+  return h('section', { 'aria-label': 'ATL Plugin', style: { height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' } },
+    h('header', { style: { padding: 12, display: 'grid', gap: 10, borderBottom: '1px solid color-mix(in srgb, currentColor 20%, transparent)' } },
+      h('strong', null, 'ATL Plugin'),
+      h('nav', { 'aria-label': 'ATL views', style: { display: 'flex', flexWrap: 'wrap', gap: 6 } },
+        ...views.map(([id, label]) => h('button', { key: id, type: 'button', 'aria-current': view === id ? 'page' : undefined, style: { minHeight: 36, padding: '4px 8px', borderRadius: 6, color: 'inherit', border: '1px solid color-mix(in srgb, currentColor 25%, transparent)', background: view === id ? 'color-mix(in srgb, currentColor 14%, transparent)' : 'transparent' }, onClick: () => setView(id) }, label))),
+      h('button', { type: 'button', onClick: () => layout.selectPanel(PANEL), style: { minHeight: 36, justifySelf: 'start' } }, 'Open ATL workspace')),
+    error ? h('div', { style: { padding: 12 } },
+      h('p', { role: 'alert' }, error),
+      h('button', { type: 'button', onClick: () => { setError(''); setRetry(value => value + 1); } }, 'Retry'))
+      : frame ? h('iframe', { title: `ATL ${views.find(([id]) => id === view)[1]}`, src: frame.href, style: { border: 0, width: '100%', flex: 1, minHeight: 0 }, allow: 'clipboard-write' })
+        : h('p', { role: 'status', style: { padding: 12 } }, 'Opening ATL workspace…'));
+}
+
 export function apply(ctx) {
   ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL }, AtlPanel));
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL, order: 15, label: () => 'ATL' }, ({ size = 20 }) => h('span', { 'aria-hidden': true, style: { fontSize: size, fontWeight: 700 } }, '◇')));
+  if (ctx.sidebarRightTabs?.register) {
+    ctx.effect(() => ctx.sidebarRightTabs.register({ id: SIDEBAR, kind: 'atl-work', title: () => 'ATL' }));
+    ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: SIDEBAR }, () => h(AtlSidebar, { layout: ctx.layout })));
+  }
   ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({ name: 'plugins.bundle.config', key: '@depie99/atl-plugin' }, () => h('section', { style: { padding: '20px 0' } }, h('h2', null, 'ATL Control Plane'), h('p', null, 'Open the embedded workspace to manage your work.'), h('button', { type: 'button', onClick: () => ctx.layout.selectPanel(PANEL) }, 'Open Control Plane'))));
 }

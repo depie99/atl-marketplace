@@ -17,6 +17,12 @@ each supported harness — no build step required on your side.
 | [`deepseek/`](deepseek/) | DeepSeek Harness (`dsh`) |
 | [`universal/`](universal/) | Any harness with local MCP tools |
 
+In DSH Web, open **ATL** in the host's right sidebar to reach planning, tasks,
+shipped evidence, attention, and overnight batches. **Open ATL workspace**
+opens the existing full ATL panel for project and issue-source management.
+DSH owns the sidebar, conversations, and sessions. The Overnight view uses
+the bundled runtime's batch controls and reports the state recorded by ATL.
+
 DeepSeek release: **0.6.13**, with an embedded Control Plane whose workspace reopens
 automatically after tab switches and reloads, remembers workspaces as one-click
 chips, keeps unsubmitted drafts alive, recovers from a dead control plane, and idles

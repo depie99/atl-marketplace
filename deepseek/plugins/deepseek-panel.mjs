@@ -7,19 +7,15 @@ import { frameBootstrap } from './deepseek-frame.mjs';
 
 const homeDir = () => process.env.ATL_HOME || path.join(os.homedir(), '.atl');
 const workspaceRecord = () => path.join(homeDir(), 'workspace.json');
-// First launch opens without asking for a directory: the last workspace opened
-// by this machine's plugin (survives harness restarts and profile wipes), or a
-// dedicated home workspace under ATL_HOME. A subdir — not ~/.atl itself — so
-// the runtime home is never re-initialized as a project (its runtime/ copy must
-// not be mistaken for the project's control-plane runtime).
-function defaultProject() {
+async function defaultProject(ctx) {
   try {
     const stored = JSON.parse(fs.readFileSync(workspaceRecord(), 'utf8')).project;
     if (typeof stored === 'string' && stored.trim() && fs.existsSync(stored.trim())) return stored.trim();
   } catch { /* no record yet: first ever launch */ }
-  const homeWorkspace = path.join(homeDir(), 'workspace');
-  fs.mkdirSync(homeWorkspace, { recursive: true });
-  return homeWorkspace;
+  const workspaces = await ctx.workspaceRegistry?.list?.();
+  const selected = workspaces?.find(workspace => typeof workspace.path === 'string' && workspace.path.trim());
+  if (selected) return selected.path;
+  throw new Error('Open the ATL workspace and choose a project directory first.');
 }
 function rememberProject(project) {
   try {
@@ -40,10 +36,8 @@ export function registerDeepSeekPanel(ctx, host) {
   register('/api/atl/open', ['POST'], async request => {
     const body = await request.json().catch(() => ({}));
     const requested = typeof body?.project === 'string' ? body.project.trim() : '';
-    // No directory given: automatic workspace opening (first launch, fresh
-    // profile or harness restart) resolves the machine's default workspace.
     // openPanel validates the project path and starts no workers.
-    const panel = await host.openPanel(requested || defaultProject());
+    const panel = await host.openPanel(requested || await defaultProject(ctx));
     rememberProject(panel.project);
     const generation = host.serverGeneration;
     let reuse = null;
@@ -75,7 +69,9 @@ export function registerDeepSeekPanel(ctx, host) {
   register('/api/atl/view', ['GET'], async request => {
     const url = new URL(request.url), id = url.searchParams.get('id');
     panelFor(id);
-    const args = JSON.stringify({ id, theme: url.searchParams.get('theme') === 'light' ? 'light' : 'dark' }).replaceAll('<', '\\u003c');
+    const requested = url.searchParams.get('page');
+    const page = ['overview', 'studio', 'tasks', 'shipped', 'attention', 'batches'].includes(requested) ? requested : null;
+    const args = JSON.stringify({ id, page, theme: url.searchParams.get('theme') === 'light' ? 'light' : 'dark' }).replaceAll('<', '\\u003c');
     return new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>Loading ATL…<script>(${frameBootstrap.toString()})(${args})</script></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "frame-ancestors 'self'; object-src 'none'", 'referrer-policy': 'no-referrer' } });
   });
   ctx.effect(() => () => panels.clear());

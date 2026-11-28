@@ -174,6 +174,8 @@
   const pluginDetailOpen = new Map();
   const pluginValidPage = (saved) => routes.some((route) => route[0] === saved) || ["attention", "more", "task"].includes(saved);
   let page = (() => {
+    const initial = document.documentElement.dataset.atlInitialPage;
+    if (PLUGIN && initial && pluginValidPage(initial)) return initial;
     try {
       const saved = sessionStorage.getItem("atl-cp-page");
       if (saved && (PLUGIN ? pluginValidPage(saved) : routes.some((route) => route[0] === saved))) return saved;
