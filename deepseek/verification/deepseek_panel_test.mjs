@@ -75,6 +75,30 @@ try {
   assert.ok(fs.existsSync(path.join(homeWorkspace, '.trust', 'manager', 'state.json')), 'auto-open must initialize the ATL home workspace');
   assert.equal(workspaceRecord().project, fs.realpathSync(homeWorkspace), 'the server-side default workspace record must point at the auto-opened home workspace');
 
+  const capture = await frame.locator('html').evaluate(async () => {
+    const body = JSON.stringify({ sessionId: 'fixture-session', messageId: 'fixture-message', kind: 'plan', text: 'Verify keyboard navigation' });
+    const headers = { 'content-type': 'application/json' };
+    // Bypass the Control Plane client wrapper, which adds CSRF automatically.
+    const id = new URL(location.href).searchParams.get('id');
+    const send = async () => {
+      const response = await parent.fetch(new URL('api/atl/request', parent.document.baseURI), {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id, path: '/api/plan/conversation-capture', method: 'POST', headers, body }),
+      });
+      return response.json();
+    };
+    const refused = await send();
+    headers['x-atl-csrf'] = document.querySelector('meta[name="atl-csrf"]').content;
+    const created = await send();
+    const duplicate = await send();
+    return { denied: refused.status, created: created.status, duplicate: duplicate.status, first: JSON.parse(atob(created.body)), retry: JSON.parse(atob(duplicate.body)) };
+  });
+  assert.ok([401, 403].includes(capture.denied), 'capture requires owner CSRF');
+  assert.equal(capture.created, 201);
+  assert.equal(capture.duplicate, 200);
+  assert.equal(capture.retry.existed, true);
+  assert.equal(capture.retry.draft.id, capture.first.draft.id);
+
   // Work in the auto-opened workspace: task creation persists on disk.
   await frame.locator('#newBtn').click();
   await frame.locator('#fTitle').fill('Auto-opened home workspace');
