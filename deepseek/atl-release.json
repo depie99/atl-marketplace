@@ -4,7 +4,7 @@
   "runtimeVersion": "0.2.0",
   "commit": "585b025",
   "content": {
-    "sha256": "5125d47bc5c518964912094eccbb024d67d8191ed82d56d3af650e67fa3fd006",
+    "sha256": "c654118e31336ec615f680cbd98f7319d4d60a55c335c4eb6aa169b31f0bbcdc",
     "files": {
       "runtime/README.md": "ff507fbcc7362f7fc59d7f98e1805ad36a0d99fbf20deff726407c5f7a51a422",
       "runtime/assets/atl-logo.svg": "1c12870ee9b3e90ea07dde99510d498c841d7a97c760d588a2a616237de13861",
@@ -385,7 +385,7 @@
       "verification/daemon_test.mjs": "94d82a746bda530d0ebe18270377da6dc77ac0635279cadc684404efc3c0ef1c",
       "verification/dashboard_test.mjs": "b17402c3b60982cd16de4634ef8df7af81b76f5ad9688bb0f813fcd54b369bf9",
       "verification/deepseek_host_ui_test.mjs": "190351bea8f014da75f032539cdf5db645570270d0ce680d9630a67c9b275090",
-      "verification/deepseek_panel_test.mjs": "2f40ee96882e2c67e421a68f52d3f8ef914d4e2d0886442b68a62c59e4e0a157",
+      "verification/deepseek_panel_test.mjs": "a006eaa42963152fde58820adc05cd5d0db9f13e82be75479135904226056091",
       "verification/deepseek_recovery_test.mjs": "d60a47c109c2e689c7cae69df8cb4692165e17c93c7d13a461b5c3883bf08530",
       "verification/dependencies_model.py": "737a8342283e7233ca008fd20aba6b6cf87dd5df4233f5cc9caca24ce4b6f230",
       "verification/developer_delivery_contract_test.mjs": "00a8f4067f3b4b137b38c7c47cf0448b65d274feb6b1f644c7bcd70cdebe75c4",
@@ -552,7 +552,7 @@
       "verification/worker_windows_timeout_test.mjs": "277a87ba14b2d9e5cc7eb839f053b230ebb0d89427199c09816509e5c1aa2e4f",
       "verification/workspace_test.mjs": "2e346088d444f6cdcffedba5b6f259e98c56a0a2fb2ede922e9f27b7da7d23bb",
       "plugins/README.md": "d4ef29b67a61f07ceb8589cf39e86f362d7fd80203dc3e68e1567214f5ba5d90",
-      "plugins/deepseek-client.mjs": "1d3f805af365fa270c884a26cc3066f3af82dbac9b7b0858a02216b2171e9029",
+      "plugins/deepseek-client.mjs": "34809913276cb8f53a4dd975130e6d4364caad1a366f3c8ab283c516782ecec1",
       "plugins/deepseek-frame.mjs": "1b6f949af0950c1bc4dc70a495ce63da785172fad07fe36088d84455e1594448",
       "plugins/deepseek-host.mjs": "187ee55459533a74b7364924293cc5a4e3b0ccdcd3fdb5517f143f12029f0241",
       "plugins/deepseek-panel.mjs": "547a7f1532daead3c1b831dd83e709d2099a5fc70ffde2f0c4d3209cb27a6253",
@@ -571,7 +571,7 @@
     "sha256": "ae65fac5926f19a3f0120cae84adf7e670ea70a98ed7240d3ba3d27cb5ef65bb",
     "deepseek": {
       "path": "plugin-ui/deepseek-client.js",
-      "sha256": "e7936d7838ce45c208bf9fc8cfea59c26c382e083da595f36be72b10d373d312"
+      "sha256": "a6e17d0c4793b4ff6c19418f2e08be21f8f4b9c915d6b33d4d88d09f252ff5bb"
     }
   }
 }

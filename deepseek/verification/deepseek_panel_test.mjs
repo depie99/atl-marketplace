@@ -39,7 +39,8 @@ const shell = `<!doctype html><html><head><meta charset="utf-8"></head><body><di
 const registrations=[];window.__ModuleLoader__={load(entry){window.atl=entry.factory(name=>{if(name==='react')return window.fixtureReact;throw Error(name)})}};
 </script><script>${client.replaceAll('</script', '<\\/script')}</script><script>
 const root=fixtureRoot(document.getElementById('root'));const slots={inject(name,fn){return fn()},register(meta,component){registrations.push({meta,component});return()=>{}}};
-let active='plugins';const layout={selectPanel(id){active=id;render()}};atl.apply({slots,layout,effect(fn){fn()},sidebarRightTabs:{register(tab){window.openAtlSidebar=()=>{const entry=registrations.find(r=>r.meta.name==='sidebar.right.pane.tab'&&r.meta.key===tab.id);root.render(fixtureReact.createElement('main',{style:{height:'100vh',width:390}},fixtureReact.createElement(entry.component)))}}}});
+let openSidebar;function conversation(){const entry=registrations.find(r=>r.meta.name==='conversation.session.header.utilities');root.render(fixtureReact.createElement('main',null,fixtureReact.createElement(entry.component)));}window.openConversation=conversation;
+let active='plugins';const layout={selectPanel(id){active=id;render()}};atl.apply({slots,layout,effect(fn){fn()},sidebarRight:{openTab(kind){if(kind!=='atl-work')throw Error(kind);openSidebar()}},sidebarRightTabs:{register(tab){openSidebar=()=>{const entry=registrations.find(r=>r.meta.name==='sidebar.right.pane.tab'&&r.meta.key===tab.id);root.render(fixtureReact.createElement('main',{style:{height:'100vh',width:390}},fixtureReact.createElement(entry.component)))}}}});
 function render(){const entry=registrations.find(r=>active==='plugins'?r.meta.name==='plugins.bundle.config':r.meta.name==='main'&&r.meta.key===active);window.__remountSeq=(window.__remountSeq||0)+1;root.render(fixtureReact.createElement('main',{style:{height:'100vh'}},fixtureReact.createElement(entry.component,{key:'m'+window.__remountSeq})))}render();window.rerenderMain=()=>render();
 </script></body></html>`;
 const server = http.createServer(async (req, res) => {
@@ -152,7 +153,8 @@ try {
   assert.equal(unknown.status, 400);
   const external = await fetch(url + '/api/atl/request', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ id: 'missing', path: 'https://example.com/' }) });
   assert.equal(external.status, 400);
-  await page.evaluate(() => window.openAtlSidebar());
+  await page.evaluate(() => window.openConversation());
+  await page.getByRole('button', { name: 'Open ATL plugin' }).click();
   await page.getByRole('button', { name: 'Overnight', exact: true }).click();
   const sideFrame = page.frameLocator('iframe[title="ATL Overnight"]');
   await sideFrame.getByRole('heading', { name: 'Workflow runs', exact: true }).waitFor();

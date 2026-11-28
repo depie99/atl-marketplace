@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 const h = React.createElement;
 const PANEL = 'atl-control-plane';
 const SIDEBAR = '@depie99/atl-plugin/work';
-export const inject = ['slots', 'layout', 'sidebarRightTabs'];
+const SIDEBAR_KIND = 'atl-work';
+export const inject = ['slots', 'layout', 'sidebarRightTabs', 'sidebarRight'];
 
 const views = [
   ['overview', 'Overview'], ['studio', 'Planning'], ['tasks', 'Run tasks'],
@@ -151,8 +152,23 @@ export function apply(ctx) {
   ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL }, AtlPanel));
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL, order: 15, label: () => 'ATL' }, ({ size = 20 }) => h('span', { 'aria-hidden': true, style: { fontSize: size, fontWeight: 700 } }, '◇')));
   if (ctx.sidebarRightTabs?.register) {
-    ctx.effect(() => ctx.sidebarRightTabs.register({ id: SIDEBAR, kind: 'atl-work', title: () => 'ATL' }));
+    ctx.effect(() => ctx.sidebarRightTabs.register({
+      id: SIDEBAR,
+      kind: SIDEBAR_KIND,
+      title: () => 'ATL',
+      guide: { order: 30, title: () => 'ATL', description: () => 'Open planning, tasks, and overnight work' },
+    }));
     ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: SIDEBAR }, () => h(AtlSidebar, { layout: ctx.layout })));
+    if (ctx.sidebarRight?.openTab) {
+      const name = 'conversation.session.header.utilities';
+      ctx.slots.inject(name, () => ctx.slots.register({ name, id: SIDEBAR, order: 30 }, () =>
+        h('button', {
+          type: 'button',
+          'aria-label': 'Open ATL plugin',
+          onClick: () => ctx.sidebarRight.openTab(SIDEBAR_KIND),
+          style: { minHeight: 32, padding: '4px 10px', borderRadius: 8, border: '1px solid #d9d0f4', background: '#f0ebff', color: '#5130a4', font: 'inherit', fontWeight: 600, cursor: 'pointer' },
+        }, 'ATL')));
+    }
   }
   ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({ name: 'plugins.bundle.config', key: '@depie99/atl-plugin' }, () => h('section', { style: { padding: '20px 0' } }, h('h2', null, 'ATL Control Plane'), h('p', null, 'Open the embedded workspace to manage your work.'), h('button', { type: 'button', onClick: () => ctx.layout.selectPanel(PANEL) }, 'Open Control Plane'))));
 }
