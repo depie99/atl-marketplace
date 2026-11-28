@@ -4,7 +4,7 @@
   "runtimeVersion": "0.2.0",
   "commit": "585b025",
   "content": {
-    "sha256": "251c91a693c109e48641e321b261c50d1b2f1f166d8afde1db0378f85c628577",
+    "sha256": "5125d47bc5c518964912094eccbb024d67d8191ed82d56d3af650e67fa3fd006",
     "files": {
       "runtime/README.md": "ff507fbcc7362f7fc59d7f98e1805ad36a0d99fbf20deff726407c5f7a51a422",
       "runtime/assets/atl-logo.svg": "1c12870ee9b3e90ea07dde99510d498c841d7a97c760d588a2a616237de13861",
@@ -22,7 +22,7 @@
       "runtime/connect.html": "fea50b7aeacc188812d8d523f7c6d3ea1573944bf20671a5d3c39204a8ff8674",
       "runtime/connect.js": "43a2d8c8660a3dbcf05e99b2ffe29ea099de098c9dd32b7ea29217821cb39a26",
       "runtime/control-plane-changes.js": "517dc87d37e62dd8a3d963a168200c1333fb55ab72e0368af769bf54fbed9ccf",
-      "runtime/control-plane-client.js": "594b620a62e1708535adf20fedb7593198bd3f9cd58b0cf4b9e62cafc58a225e",
+      "runtime/control-plane-client.js": "0e2ecbbe30d4f689004aed80672e345fbbc82f82e42c8ec3eae45bc203ad0377",
       "runtime/control-plane-i18n.js": "4ac76b321903627ab579692d288d8810599fb12ade82f68651c136cf19980103",
       "runtime/control-plane-my-tasks.js": "0e0f3345f62395485f8377edcbf144b553e9dd4b629b25147938ec9aecf27392",
       "runtime/control-plane.html": "0533cc8dd40e2b336dbb0b8ffc59e71bc0a8235d2fafb49d0c776d18bf0ec6f0",
@@ -385,7 +385,7 @@
       "verification/daemon_test.mjs": "94d82a746bda530d0ebe18270377da6dc77ac0635279cadc684404efc3c0ef1c",
       "verification/dashboard_test.mjs": "b17402c3b60982cd16de4634ef8df7af81b76f5ad9688bb0f813fcd54b369bf9",
       "verification/deepseek_host_ui_test.mjs": "190351bea8f014da75f032539cdf5db645570270d0ce680d9630a67c9b275090",
-      "verification/deepseek_panel_test.mjs": "c6f2ac0daeaee2b2f4b4b68d6cf9791af28892b8d83ad99dd4082126e7d7ea35",
+      "verification/deepseek_panel_test.mjs": "2f40ee96882e2c67e421a68f52d3f8ef914d4e2d0886442b68a62c59e4e0a157",
       "verification/deepseek_recovery_test.mjs": "d60a47c109c2e689c7cae69df8cb4692165e17c93c7d13a461b5c3883bf08530",
       "verification/dependencies_model.py": "737a8342283e7233ca008fd20aba6b6cf87dd5df4233f5cc9caca24ce4b6f230",
       "verification/developer_delivery_contract_test.mjs": "00a8f4067f3b4b137b38c7c47cf0448b65d274feb6b1f644c7bcd70cdebe75c4",
@@ -552,10 +552,10 @@
       "verification/worker_windows_timeout_test.mjs": "277a87ba14b2d9e5cc7eb839f053b230ebb0d89427199c09816509e5c1aa2e4f",
       "verification/workspace_test.mjs": "2e346088d444f6cdcffedba5b6f259e98c56a0a2fb2ede922e9f27b7da7d23bb",
       "plugins/README.md": "d4ef29b67a61f07ceb8589cf39e86f362d7fd80203dc3e68e1567214f5ba5d90",
-      "plugins/deepseek-client.mjs": "9cccd2920c1a66192c1798ba0488d0c619ed153f338c0ca84a9d588b374c190c",
-      "plugins/deepseek-frame.mjs": "32a7cd29b3cf62ea878faa16580a79de27cff1e5983ffe3fc21e4162a0617058",
+      "plugins/deepseek-client.mjs": "1d3f805af365fa270c884a26cc3066f3af82dbac9b7b0858a02216b2171e9029",
+      "plugins/deepseek-frame.mjs": "1b6f949af0950c1bc4dc70a495ce63da785172fad07fe36088d84455e1594448",
       "plugins/deepseek-host.mjs": "187ee55459533a74b7364924293cc5a4e3b0ccdcd3fdb5517f143f12029f0241",
-      "plugins/deepseek-panel.mjs": "194d108d6e50ab6bf7830c31ae0e145023c7bab2310ca1fa5e7f0662b4df01b8",
+      "plugins/deepseek-panel.mjs": "547a7f1532daead3c1b831dd83e709d2099a5fc70ffde2f0c4d3209cb27a6253",
       "plugins/deepseek.mjs": "93a03db01c854348e2825226ebffb48929a9d8b329a67140c0c7268958f65ff5",
       "plugins/panel-entry.mjs": "bc93b7d9dae30f81d4f7a0b5bf8012a55ac60be618a8fa082a0f85a6bd08ec72",
       "plugins/panel-template.html": "2057307c10bb73e01b53d6ec53b970a4f754baf6ec005442ab3db55d8260a3ec"
@@ -571,7 +571,7 @@
     "sha256": "ae65fac5926f19a3f0120cae84adf7e670ea70a98ed7240d3ba3d27cb5ef65bb",
     "deepseek": {
       "path": "plugin-ui/deepseek-client.js",
-      "sha256": "b17fc3fcf82f85053d5238de5dd2776e958ee82d004e6058fee73a9b24fa4048"
+      "sha256": "e7936d7838ce45c208bf9fc8cfea59c26c382e083da595f36be72b10d373d312"
     }
   }
 }

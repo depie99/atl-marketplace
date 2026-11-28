@@ -1,8 +1,7 @@
 // Render the shipped DSH browser factory against a slot/connection contract
 // fixture, with a real ATL server. This does not claim a full DSH host run.
-// First launch contract: no directory setup — the panel auto-opens the machine
-// default workspace (server-side last opened, else the ATL home workspace);
-// the cold directory form survives only behind "Change project".
+// First launch uses the registered host workspace. Later opens can reuse an
+// explicitly selected ATL project.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,17 +16,19 @@ const reactModules = path.resolve('.tmp-ui-review/deepseek-host/node_modules');
 const { verifyPluginRelease } = await import(pathToFileURL(path.join(installed, 'runtime/lib/plugin-release.mjs')));
 verifyPluginRelease(installed);
 const { apply } = await import(pathToFileURL(path.join(installed, 'plugins/deepseek.mjs')));
+const { stopDaemon } = await import(pathToFileURL(path.join(installed, 'runtime/lib/daemon.mjs')));
 
 // Pin ATL_HOME so default-workspace resolution (and its workspace.json record)
 // stays inside a disposable directory instead of the real user home.
 const atlHome = fs.mkdtempSync(path.join(os.tmpdir(), 'atl-deepseek-home-'));
 process.env.ATL_HOME = atlHome;
-const homeWorkspace = path.join(atlHome, 'workspace');
+const homeWorkspace = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'atl-dsh-workspace-')));
 const workspaceRecord = () => JSON.parse(fs.readFileSync(path.join(atlHome, 'workspace.json'), 'utf8'));
 
 const routes = new Map(), cleanups = [], definitions = new Map();
 const ctx = { effect(fn) { const cleanup = fn(); if (typeof cleanup === 'function') cleanups.push(cleanup); }, tools: { register(tool) { definitions.set(tool.name, tool); } }, connection: { fetch: { register(route) { routes.set(route.path, route); return async () => routes.delete(route.path); } } }, inject(keys, fn) { fn(ctx); } };
 apply(ctx);
+ctx.workspaceRegistry = { list: async () => [{ path: homeWorkspace }] };
 assert.ok(definitions.has('atl_start'));
 assert.ok(routes.has('/api/atl/open'));
 const project = fs.mkdtempSync(path.join(os.tmpdir(), 'atl-deepseek-panel-'));
@@ -38,7 +39,7 @@ const shell = `<!doctype html><html><head><meta charset="utf-8"></head><body><di
 const registrations=[];window.__ModuleLoader__={load(entry){window.atl=entry.factory(name=>{if(name==='react')return window.fixtureReact;throw Error(name)})}};
 </script><script>${client.replaceAll('</script', '<\\/script')}</script><script>
 const root=fixtureRoot(document.getElementById('root'));const slots={inject(name,fn){return fn()},register(meta,component){registrations.push({meta,component});return()=>{}}};
-let active='plugins';const layout={selectPanel(id){active=id;render()}};atl.apply({slots,layout});
+let active='plugins';const layout={selectPanel(id){active=id;render()}};atl.apply({slots,layout,effect(fn){fn()},sidebarRightTabs:{register(tab){window.openAtlSidebar=()=>{const entry=registrations.find(r=>r.meta.name==='sidebar.right.pane.tab'&&r.meta.key===tab.id);root.render(fixtureReact.createElement('main',{style:{height:'100vh',width:390}},fixtureReact.createElement(entry.component)))}}}});
 function render(){const entry=registrations.find(r=>active==='plugins'?r.meta.name==='plugins.bundle.config':r.meta.name==='main'&&r.meta.key===active);window.__remountSeq=(window.__remountSeq||0)+1;root.render(fixtureReact.createElement('main',{style:{height:'100vh'}},fixtureReact.createElement(entry.component,{key:'m'+window.__remountSeq})))}render();window.rerenderMain=()=>render();
 </script></body></html>`;
 const server = http.createServer(async (req, res) => {
@@ -95,7 +96,7 @@ try {
   // available behind "Change project" — never as a first-launch gate.
   await page.getByRole('button', { name: 'Change project' }).click();
   await page.getByLabel('Project directory').waitFor();
-  const chip = page.locator('form button', { hasText: 'atl-deepseek-home' }).first();
+  const chip = page.locator('form button', { hasText: path.basename(homeWorkspace) }).first();
   assert.ok(await chip.count(), 'remembered workspace chip must be offered on the project form');
   await page.getByLabel('Project directory').fill(project);
   await page.getByRole('button', { name: 'Open Control Plane', exact: true }).click();
@@ -140,7 +141,7 @@ try {
 
   // Chips round-trip: switching back to the home workspace restores its task.
   await page2.getByRole('button', { name: 'Change project' }).click();
-  await page2.locator('form button', { hasText: 'atl-deepseek-home' }).first().click();
+  await page2.locator('form button', { hasText: path.basename(homeWorkspace) }).first().click();
   await page2.frameLocator('iframe[title="ATL Control Plane"]').locator('#mobile [data-page="tasks"]').waitFor({ timeout: 30000 });
   await page2.frameLocator('iframe[title="ATL Control Plane"]').getByText('Auto-opened home workspace', { exact: true }).first().waitFor();
 
@@ -151,12 +152,26 @@ try {
   assert.equal(unknown.status, 400);
   const external = await fetch(url + '/api/atl/request', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ id: 'missing', path: 'https://example.com/' }) });
   assert.equal(external.status, 400);
+  await page.evaluate(() => window.openAtlSidebar());
+  await page.getByRole('button', { name: 'Overnight', exact: true }).click();
+  const sideFrame = page.frameLocator('iframe[title="ATL Overnight"]');
+  await sideFrame.getByRole('heading', { name: 'Workflow runs', exact: true }).waitFor();
+  await sideFrame.getByRole('button', { name: 'New batch', exact: true }).click();
+  await sideFrame.getByRole('heading', { name: 'Start a bounded batch', exact: true }).waitFor();
+  await sideFrame.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Open ATL workspace' }).click();
+  await page.locator('iframe[title="ATL Control Plane"]').waitFor();
   assert.deepEqual([...errors, ...errors2, ...errors3], []);
-  console.log('PASS: shipped DeepSeek factory, first-launch auto-open (home workspace, no directory form), task persistence, theme sync, remount survival, Change project + chips, client and fresh-profile auto-reopen, expired panel and external-path rejection (DSH contract fixture)');
 } finally {
   await browser?.close();
   for (const close of cleanups.reverse()) await close();
   server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
-  fs.rmSync(project, { recursive: true, force: true });
-  fs.rmSync(atlHome, { recursive: true, force: true });
+  await stopDaemon(project);
+  await stopDaemon(homeWorkspace);
+  for (const directory of [project, homeWorkspace, atlHome]) {
+    const relative = path.relative(fs.realpathSync(os.tmpdir()), fs.realpathSync(directory));
+    assert.match(relative, /^atl-(?:deepseek|dsh)-[^\\/]+$/);
+    fs.rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
 }
+console.log('PASS: shipped DSH slot fixture, host workspace opening, task persistence, theme, remount, gateway rejection, Overnight and full workspace navigation');
