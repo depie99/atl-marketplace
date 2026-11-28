@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 const h = React.createElement;
 const PANEL = 'atl-control-plane';
 const SIDEBAR = '@depie99/atl-plugin/work';
-export const inject = ['slots', 'layout', 'sidebarRightTabs'];
+const SIDEBAR_KIND = 'atl-work';
+export const inject = ['slots', 'layout', 'sidebarRightTabs', 'sidebarRight'];
 
 const views = [
-  ['overview', 'Overview'], ['studio', 'Planning'], ['tasks', 'Run tasks'],
+  ['overview', 'Overview'], ['studio', 'Spec'], ['tasks', 'Run'],
   ['shipped', 'Evidence'], ['attention', 'Attention'], ['batches', 'Overnight'],
 ];
 
@@ -38,13 +39,24 @@ function forgetPanel() {
   try { localStorage.removeItem(WORKSPACE_KEY); } catch { /* ignore */ }
 }
 
-export function AtlPanel() {
+export function AtlPanel({ returnToConversation } = {}) {
   const [project, setProject] = useState(recallProject() || '');
   const [panel, setPanel] = useState(recallPanel());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [auto, setAuto] = useState(true);
   const restored = useRef(false);
+  const frameRef = useRef(null);
+
+  useEffect(() => {
+    const receive = event => {
+      if (event.origin === location.origin && event.source === frameRef.current?.contentWindow && event.data?.type === 'atl-return-to-conversation') {
+        returnToConversation?.();
+      }
+    };
+    window.addEventListener('message', receive);
+    return () => window.removeEventListener('message', receive);
+  }, [returnToConversation]);
 
   async function openProject(value) {
     const response = await fetch(new URL('api/atl/open', document.baseURI), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ project: value }) });
@@ -78,7 +90,7 @@ export function AtlPanel() {
   const buttonStyle = { border: '1px solid currentColor', borderRadius: 8, padding: '8px 14px', color: 'inherit', background: 'transparent', cursor: 'pointer' };
   if (panel) return h('section', { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px', flexShrink: 0 } }, h('strong', null, 'ATL'), h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }, title: panel.project }, panel.project), h('button', { type: 'button', style: buttonStyle, onClick: () => { forgetPanel(); setPanel(null); setProject(''); setError(''); } }, 'Change project')),
-    h('iframe', { title: 'ATL Control Plane', src: new URL(`api/atl/view?id=${encodeURIComponent(panel.id)}`, document.baseURI).href, style: { border: 0, width: '100%', flex: 1, minHeight: 400 }, allow: 'clipboard-write' }));
+    h('iframe', { ref: frameRef, title: 'ATL Control Plane', src: new URL(`api/atl/view?id=${encodeURIComponent(panel.id)}`, document.baseURI).href, style: { border: 0, width: '100%', flex: 1, minHeight: 400 }, allow: 'clipboard-write' }));
   const remembered = recallWorkspaces().filter(entry => entry !== project);
   const chipStyle = { border: '1px solid currentColor', borderRadius: 999, padding: '5px 12px', color: 'inherit', background: 'transparent', cursor: 'pointer', font: 'inherit', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
   // First launch never sees the directory setup: the workspace opens itself.
@@ -99,8 +111,14 @@ export function AtlPanel() {
       error ? h('p', { role: 'alert' }, error) : null));
 }
 
-function AtlSidebar({ layout }) {
+const dockButton = { minHeight: 36, padding: '5px 9px', borderRadius: 8, border: '1px solid color-mix(in srgb, currentColor 18%, transparent)', background: 'transparent', color: 'inherit', font: 'inherit', cursor: 'pointer' };
+const dockAccent = { ...dockButton, borderColor: '#d9d0f4', background: '#f0ebff', color: '#5130a4', fontWeight: 600 };
+
+function AtlSidebar({ layout, close }) {
   const [view, setView] = useState('overview');
+  const [scope, setScope] = useState('Session');
+  const [tasks, setTasks] = useState(null);
+  const [overviewError, setOverviewError] = useState('');
   const [panel, setPanel] = useState(recallPanel);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -129,30 +147,92 @@ function AtlSidebar({ layout }) {
     return () => controller.abort();
   }, [retry]);
 
+  useEffect(() => {
+    if (!panel || view !== 'overview') return;
+    const controller = new AbortController();
+    setOverviewError('');
+    setTasks(null);
+    async function loadOverview() {
+      try {
+        const response = await fetch(new URL('api/atl/request', document.baseURI), {
+          method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal,
+          body: JSON.stringify({ id: panel.id, path: '/api/snapshot', method: 'GET' }),
+        });
+        const reply = await response.json();
+        if (!response.ok || reply.status !== 200) throw new Error(reply.error || 'Could not read project tasks.');
+        const raw = Uint8Array.from(atob(reply.body), value => value.charCodeAt(0));
+        const snapshot = JSON.parse(new TextDecoder().decode(raw));
+        if (!controller.signal.aborted) setTasks(Object.values(snapshot.state?.tasks || {}));
+      } catch (failure) {
+        if (!controller.signal.aborted) setOverviewError(failure.message);
+      }
+    }
+    void loadOverview();
+    return () => controller.abort();
+  }, [panel, view, retry]);
+
   const frame = panel && new URL('api/atl/view', document.baseURI);
   if (frame) {
     frame.searchParams.set('id', panel.id);
     frame.searchParams.set('page', view);
   }
   return h('section', { 'aria-label': 'ATL Plugin', style: { height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' } },
-    h('header', { style: { padding: 12, display: 'grid', gap: 10, borderBottom: '1px solid color-mix(in srgb, currentColor 20%, transparent)' } },
-      h('strong', null, 'ATL Plugin'),
+    h('header', { style: { padding: 14, display: 'grid', gap: 12, borderBottom: '1px solid color-mix(in srgb, currentColor 15%, transparent)' } },
+      h('div', { style: { display: 'flex', gap: 8, alignItems: 'start' } },
+        h('div', { style: { flex: 1, minWidth: 0 } },
+          h('strong', { style: { fontSize: 16 } }, 'ATL control center'),
+          panel && h('div', { title: panel.project, style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: .72, fontSize: 12 } }, panel.project.split(/[\\/]/).at(-1))),
+        h('button', { type: 'button', onClick: () => layout.selectPanel(PANEL), 'aria-label': 'Open ATL workspace', title: 'Open ATL workspace', style: dockButton }, '↗'),
+        close && h('button', { type: 'button', onClick: close, 'aria-label': 'Close ATL panel', style: dockButton }, '×')),
       h('nav', { 'aria-label': 'ATL views', style: { display: 'flex', flexWrap: 'wrap', gap: 6 } },
-        ...views.map(([id, label]) => h('button', { key: id, type: 'button', 'aria-current': view === id ? 'page' : undefined, style: { minHeight: 36, padding: '4px 8px', borderRadius: 6, color: 'inherit', border: '1px solid color-mix(in srgb, currentColor 25%, transparent)', background: view === id ? 'color-mix(in srgb, currentColor 14%, transparent)' : 'transparent' }, onClick: () => setView(id) }, label))),
-      h('button', { type: 'button', onClick: () => layout.selectPanel(PANEL), style: { minHeight: 36, justifySelf: 'start' } }, 'Open ATL workspace')),
+        ...views.map(([id, label]) => h('button', { key: id, type: 'button', 'aria-current': view === id ? 'page' : undefined, style: view === id ? dockAccent : dockButton, onClick: () => setView(id) }, label)))),
     error ? h('div', { style: { padding: 12 } },
       h('p', { role: 'alert' }, error),
       h('button', { type: 'button', onClick: () => { setError(''); setRetry(value => value + 1); } }, 'Retry'))
-      : frame ? h('iframe', { title: `ATL ${views.find(([id]) => id === view)[1]}`, src: frame.href, style: { border: 0, width: '100%', flex: 1, minHeight: 0 }, allow: 'clipboard-write' })
+      : frame && view === 'overview' ? h('div', { style: { padding: 14, overflow: 'auto' } },
+        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 7, marginBottom: 14 } },
+          h('button', { type: 'button', style: dockAccent, onClick: () => setView('studio') }, '+ Create plan'),
+          h('button', { type: 'button', style: dockButton, onClick: () => setView('tasks') }, 'Open tasks'),
+          h('button', { type: 'button', style: dockButton, onClick: () => setView('shipped') }, 'View evidence'),
+          h('button', { type: 'button', style: dockButton, onClick: () => setView('batches') }, 'Overnight')),
+        h('div', { role: 'group', 'aria-label': 'Work scope', style: { display: 'flex', gap: 6 } },
+          ...['Session', 'Project'].map(label => h('button', { key: label, type: 'button', 'aria-pressed': scope === label, style: scope === label ? dockAccent : dockButton, onClick: () => setScope(label) }, label))),
+        h('h3', null, scope === 'Session' ? 'This conversation' : 'Project work'),
+        scope === 'Session' ? h('p', null, 'No linked work in this preview.')
+          : overviewError ? h('p', { role: 'alert' }, overviewError)
+            : !tasks ? h('p', { role: 'status' }, 'Loading project work…')
+              : !tasks.length ? h('p', null, 'No tasks in this project.')
+                : h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 } },
+                  ...tasks.map(task => h('li', { key: task.id, style: { padding: 10, border: '1px solid color-mix(in srgb, currentColor 15%, transparent)', borderRadius: 8, overflowWrap: 'anywhere' } },
+                    h('small', null, task.id, ' · ', task.status.replaceAll('_', ' ')), h('div', null, task.title)))))
+        : frame ? h('iframe', { title: `ATL ${views.find(([id]) => id === view)[1]}`, src: frame.href, style: { border: 0, width: '100%', flex: 1, minHeight: 0 }, allow: 'clipboard-write' })
         : h('p', { role: 'status', style: { padding: 12 } }, 'Opening ATL workspace…'));
 }
 
 export function apply(ctx) {
-  ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL }, AtlPanel));
+  ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL }, () => h(AtlPanel, { returnToConversation: () => ctx.layout.selectPanel(null) })));
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL, order: 15, label: () => 'ATL' }, ({ size = 20 }) => h('span', { 'aria-hidden': true, style: { fontSize: size, fontWeight: 700 } }, '◇')));
   if (ctx.sidebarRightTabs?.register) {
-    ctx.effect(() => ctx.sidebarRightTabs.register({ id: SIDEBAR, kind: 'atl-work', title: () => 'ATL' }));
-    ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: SIDEBAR }, () => h(AtlSidebar, { layout: ctx.layout })));
+    ctx.effect(() => ctx.sidebarRightTabs.register({
+      id: SIDEBAR,
+      kind: SIDEBAR_KIND,
+      title: () => 'ATL',
+      guide: [{ id: 'open', order: 30, title: () => 'ATL', description: () => 'Open planning, tasks, and overnight work' }],
+    }));
+    ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({ name: 'sidebar.right.pane.tab', key: SIDEBAR }, ({ useTabInfo }) => {
+      const close = useTabInfo?.().tab.actions.close;
+      return h(AtlSidebar, { layout: ctx.layout, close });
+    }));
+    if (ctx.sidebarRight?.openTab) {
+      const name = 'conversation.session.header.utilities';
+      ctx.slots.inject(name, () => ctx.slots.register({ name, id: SIDEBAR, order: 30 }, () =>
+        h('button', {
+          type: 'button',
+          'aria-label': 'Open ATL plugin',
+          onClick: () => ctx.sidebarRight.openTab(SIDEBAR_KIND),
+          style: { minHeight: 32, padding: '4px 10px', borderRadius: 8, border: '1px solid #d9d0f4', background: '#f0ebff', color: '#5130a4', font: 'inherit', fontWeight: 600, cursor: 'pointer' },
+        }, 'ATL')));
+    }
   }
   ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({ name: 'plugins.bundle.config', key: '@depie99/atl-plugin' }, () => h('section', { style: { padding: '20px 0' } }, h('h2', null, 'ATL Control Plane'), h('p', null, 'Open the embedded workspace to manage your work.'), h('button', { type: 'button', onClick: () => ctx.layout.selectPanel(PANEL) }, 'Open Control Plane'))));
 }

@@ -4,7 +4,7 @@
   "runtimeVersion": "0.2.0",
   "commit": "585b025",
   "content": {
-    "sha256": "5125d47bc5c518964912094eccbb024d67d8191ed82d56d3af650e67fa3fd006",
+    "sha256": "2e5c35d6bdd2bb1cedc7721ae0e79b3c61588864f7403d9d1c4994b14be29bf3",
     "files": {
       "runtime/README.md": "ff507fbcc7362f7fc59d7f98e1805ad36a0d99fbf20deff726407c5f7a51a422",
       "runtime/assets/atl-logo.svg": "1c12870ee9b3e90ea07dde99510d498c841d7a97c760d588a2a616237de13861",
@@ -22,7 +22,7 @@
       "runtime/connect.html": "fea50b7aeacc188812d8d523f7c6d3ea1573944bf20671a5d3c39204a8ff8674",
       "runtime/connect.js": "43a2d8c8660a3dbcf05e99b2ffe29ea099de098c9dd32b7ea29217821cb39a26",
       "runtime/control-plane-changes.js": "517dc87d37e62dd8a3d963a168200c1333fb55ab72e0368af769bf54fbed9ccf",
-      "runtime/control-plane-client.js": "0e2ecbbe30d4f689004aed80672e345fbbc82f82e42c8ec3eae45bc203ad0377",
+      "runtime/control-plane-client.js": "b4bc99b8c774c9fa3c74e0ec4f58205e0dc50099db6ade5cc2dba53626e6b769",
       "runtime/control-plane-i18n.js": "4ac76b321903627ab579692d288d8810599fb12ade82f68651c136cf19980103",
       "runtime/control-plane-my-tasks.js": "0e0f3345f62395485f8377edcbf144b553e9dd4b629b25147938ec9aecf27392",
       "runtime/control-plane.html": "0533cc8dd40e2b336dbb0b8ffc59e71bc0a8235d2fafb49d0c776d18bf0ec6f0",
@@ -38,7 +38,7 @@
       "runtime/lib/command-console.mjs": "22673b7ac6fc1525bc84cde56ff4957ea291759ba3a78ac08caef6613ed3aee9",
       "runtime/lib/composer.mjs": "39986eb0401867501dd517b302fa5b2e816cda90aff5f858d278f6e86ffa7b30",
       "runtime/lib/control-assistant.mjs": "e02f171268bf39c9ad7e426ca320d818336a3c85af5b22d5a9caf6937ee473ff",
-      "runtime/lib/control-plane-server.mjs": "0090c58585add9a418c6c0dc23271d9d947dbdcca3e18804d3dc870ef1614a28",
+      "runtime/lib/control-plane-server.mjs": "d24bb44884aa9e711904ef184d0013cb6fa9f032e818940ff7c2309a7bfeef8f",
       "runtime/lib/control-plane.mjs": "180aa129c65bcfb4cc5322c641e658e73603b4d1f6fc2764fd7c768d5bf19269",
       "runtime/lib/daemon.mjs": "32500da719602231ab5333d940a59af50c8c5caaafc73ba6e45a50660507b302",
       "runtime/lib/dashboard.mjs": "bae318cd83ac24ec32cced8711b88bb78a01e0006763251afa69c3bb76ab6565",
@@ -76,7 +76,7 @@
       "runtime/lib/overnight-hosts/windows-task-scheduler.mjs": "a481c99209761cdea192b3b41a4d6b33c5d1da9ee627e64a1cbf4629b5f03e36",
       "runtime/lib/plan-model.mjs": "956456923febdf6180fe6df261e77cae57aa730b4825090bb6e73298e09f7128",
       "runtime/lib/plan-publish.mjs": "a57c78750763a37022eb4af20827ec803558f3e54917502952fdccb4046bf6d8",
-      "runtime/lib/plan-studio.mjs": "3cb153a3bf0b658275c10a0290ec8dc8e007f26080fc73b2d772b9a3dcee6657",
+      "runtime/lib/plan-studio.mjs": "43c879b1eb54e714bfd487074e50c0cd3d2a8f4b33a89fec9b94a2e75299a33e",
       "runtime/lib/plugin-host.mjs": "125cdfc18bc05962cf5be0fd810e7c9c06700ac0e9d9853a81fe365cbded6d0b",
       "runtime/lib/plugin-panel.mjs": "3f45a28c0883be941b1db7b7d0adc262ff4dd3a824c5c7e8d3837363d316d80e",
       "runtime/lib/plugin-release.mjs": "b939b13573d9fc60e0a681e69952a1483f025cef0212291590a681e89f0cc61c",
@@ -385,13 +385,14 @@
       "verification/daemon_test.mjs": "94d82a746bda530d0ebe18270377da6dc77ac0635279cadc684404efc3c0ef1c",
       "verification/dashboard_test.mjs": "b17402c3b60982cd16de4634ef8df7af81b76f5ad9688bb0f813fcd54b369bf9",
       "verification/deepseek_host_ui_test.mjs": "190351bea8f014da75f032539cdf5db645570270d0ce680d9630a67c9b275090",
-      "verification/deepseek_panel_test.mjs": "2f40ee96882e2c67e421a68f52d3f8ef914d4e2d0886442b68a62c59e4e0a157",
+      "verification/deepseek_panel_test.mjs": "6f398cad965379958ad2966c13248a486e5d0e71fb656909296d71333b50e11b",
       "verification/deepseek_recovery_test.mjs": "d60a47c109c2e689c7cae69df8cb4692165e17c93c7d13a461b5c3883bf08530",
       "verification/dependencies_model.py": "737a8342283e7233ca008fd20aba6b6cf87dd5df4233f5cc9caca24ce4b6f230",
       "verification/developer_delivery_contract_test.mjs": "00a8f4067f3b4b137b38c7c47cf0448b65d274feb6b1f644c7bcd70cdebe75c4",
       "verification/developer_delivery_receipt_test.mjs": "56818d70bcd70f9672fd304153d570ff9d0a9d7714982adbf20a402384b5baa7",
       "verification/dispatcher_test.mjs": "05db363460d79be535615dbe9e731809d594ede10c7d508a625cc7889f907f3a",
       "verification/docs_site_test.mjs": "29328deac2e1ea47dbac3d54510912044ea60bb9b2c853498e85550f8c66ee80",
+      "verification/dsh_conversation_capture_test.mjs": "0fd217d91bfa8088d10fce37b94d99147a22b7d4dcad83d42b62109d81972cf8",
       "verification/e2e/dsh_zero_to_hero_journey.mjs": "02211bdbcd6befadd9142cbc36d8c172aa94542a832798ef92d3f0e794eafe2d",
       "verification/e2e/fake-provider.mjs": "8158d2f839796ae4d62e510a4d11894a25d5cb5163b83768bd28a0cd4179ecdc",
       "verification/e2e/full_operation_test.mjs": "ab0e7db3d14403e98240da301014bb2313d227218c214457720e8f0a61f34e46",
@@ -552,10 +553,10 @@
       "verification/worker_windows_timeout_test.mjs": "277a87ba14b2d9e5cc7eb839f053b230ebb0d89427199c09816509e5c1aa2e4f",
       "verification/workspace_test.mjs": "2e346088d444f6cdcffedba5b6f259e98c56a0a2fb2ede922e9f27b7da7d23bb",
       "plugins/README.md": "d4ef29b67a61f07ceb8589cf39e86f362d7fd80203dc3e68e1567214f5ba5d90",
-      "plugins/deepseek-client.mjs": "1d3f805af365fa270c884a26cc3066f3af82dbac9b7b0858a02216b2171e9029",
-      "plugins/deepseek-frame.mjs": "1b6f949af0950c1bc4dc70a495ce63da785172fad07fe36088d84455e1594448",
+      "plugins/deepseek-client.mjs": "9518287e9d689903861564c67f687654a8e35b9ab3bf43e5f93f5e07aa963e94",
+      "plugins/deepseek-frame.mjs": "dd783791642e73e752617be64964cba8ee7167877475c6c49bc8b901bbe8ebfe",
       "plugins/deepseek-host.mjs": "187ee55459533a74b7364924293cc5a4e3b0ccdcd3fdb5517f143f12029f0241",
-      "plugins/deepseek-panel.mjs": "547a7f1532daead3c1b831dd83e709d2099a5fc70ffde2f0c4d3209cb27a6253",
+      "plugins/deepseek-panel.mjs": "6be6cbf73dd9f81d23cc58a40de95dccf5d9ca8ffe633c33b5bc2fc4802fc743",
       "plugins/deepseek.mjs": "93a03db01c854348e2825226ebffb48929a9d8b329a67140c0c7268958f65ff5",
       "plugins/panel-entry.mjs": "bc93b7d9dae30f81d4f7a0b5bf8012a55ac60be618a8fa082a0f85a6bd08ec72",
       "plugins/panel-template.html": "2057307c10bb73e01b53d6ec53b970a4f754baf6ec005442ab3db55d8260a3ec"
@@ -571,7 +572,7 @@
     "sha256": "ae65fac5926f19a3f0120cae84adf7e670ea70a98ed7240d3ba3d27cb5ef65bb",
     "deepseek": {
       "path": "plugin-ui/deepseek-client.js",
-      "sha256": "e7936d7838ce45c208bf9fc8cfea59c26c382e083da595f36be72b10d373d312"
+      "sha256": "6eaa0fb403340650dc21ef56c064a5480152c483dd72a375099085e925659d6b"
     }
   }
 }

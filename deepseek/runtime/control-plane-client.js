@@ -140,6 +140,8 @@
   // Plugin presentation (ZCode native panel): plugins/panel-entry.mjs marks the
   // document before this client boots. The default browser page stays unmarked.
   const PLUGIN = document.documentElement.dataset.atlContext === "plugin";
+  const DSH_WORKSPACE = PLUGIN && document.documentElement.dataset.atlWorkspace === "dsh";
+  let dshTaskView = "board";
   const PLUGIN_NAV = [["tasks", "☷", "Tasks"], ["attention", "!", "Attention"], ["studio", "◇", "Plan Studio"], ["more", "⋯", "More"]];
   // Inline SVG line icons (24-grid, stroke 1.6) replacing the unicode nav
   // glyphs. The `routes`/`PLUGIN_NAV` glyph fields stay as fallbacks so the
@@ -1748,6 +1750,7 @@ ${feedbackLine}
         + `<div>${card("Attention required", `<div class="pad"><b class="${blocked ? "red" : "green"}">${blocked} actionable blockers</b><p class="sub" style="margin:10px 0 15px">${blocked ? "Inspect the full blocker evidence and recover through the owner gate." : "No active blocker is waiting for the manager."}</p>${btn("Inspect blockers", "blockers")}</div>`)}<div class="space">${card("Live activity", `<div class="pad">${events.slice(0, 4).map(eventRow).join("") || '<span class="muted">No activity recorded yet.</span>'}</div>`, btn("All events →", "go:activity", "sm"))}</div></div></div>`;
     },
     tasks: () => {
+      if (DSH_WORKSPACE) return dshWorkspaceTasks();
       const { tasks } = derived();
       const shippedIds = shippedTaskIds(tasks);
       const shippedCount = tasks.filter((task) => shippedIds.has(task.id)).length;
@@ -2131,8 +2134,53 @@ operations: () => {
     pluginTaskId = id;
     workspaceTaskId = id;
     workspacePersist();
-    if (window.matchMedia("(min-width: 960px)").matches) render();
+    if (!DSH_WORKSPACE && window.matchMedia("(min-width: 960px)").matches) render();
     else openPage("task");
+  }
+
+  function dshWorkspaceTasks() {
+    const all = derived().tasks.filter(task => !task.archived && !task.intake_only);
+    const matches = (task, group) => {
+      if (group === "All") return true;
+      if (group === "Running") return liveRunState(task) === "running" || ["in_progress", "verifying"].includes(task.rawStatus);
+      if (group === "Blocked") return Boolean(task.block || task.review_required || task.plan_review_required || ["blocked", "escalated", "in_review"].includes(task.rawStatus));
+      return task.rawStatus === "done";
+    };
+    const group = ["All", "Running", "Blocked", "Done"].includes(filter) ? filter : "All";
+    const term = query.trim().toLowerCase();
+    const visible = all.filter(task => matches(task, group) && `${task.id} ${task.title}`.toLowerCase().includes(term));
+    const filters = [["All", "All"], ["Running", "Running"], ["Blocked", "Needs you"], ["Done", "Done"]].map(([id, label]) =>
+      `<button type="button" class="tasks-seg-btn${group === id ? " active" : ""}" data-action="filter:${id}" aria-pressed="${group === id}">${label}<span class="tasks-seg-count">${all.filter(task => matches(task, id)).length}</span></button>`).join("");
+    const rows = visible.map(task => {
+      const id = escapeHtml(task.id);
+      const progress = taskProgress(task);
+      return `<tr><td>${btn(escapeHtml(task.title), `task-detail:${id}`, "ghost dsh-task-title")}<br><small dir="ltr">${id}</small></td><td>${escapeHtml(document.documentElement.dataset.atlWorkspaceName)}</td><td>${badge(task.status)}</td><td><small>${progress.percent === null ? "No checks recorded" : `${progress.completed}/${progress.total} steps`}</small></td><td><small>${escapeHtml(task.queue === "Unqueued" ? "Unassigned" : task.queue)}</small></td></tr>`;
+    }).join("");
+    const table = rows
+      ? `<table aria-label="Tasks"><thead><tr><th scope="col">Task</th><th scope="col">Project</th><th scope="col">Stage</th><th scope="col">Progress</th><th scope="col">Queue</th></tr></thead><tbody>${rows}</tbody></table>`
+      : `<div class="dsh-task-empty"><b>${all.length ? "No tasks match this view" : "No tasks yet"}</b><p>${all.length ? "Clear the search or choose another status." : "Create a task to start tracking work in this project."}</p>${all.length ? btn("Clear filters", "dsh-reset-task-filters", "sm") : btn("+ Create task", "new", "primary")}</div>`;
+    const lanes = new Map(["Backlog", "Ready", "In progress", "Review", "Done", "Blocked"].map(label => [label, []]));
+    for (const task of visible) {
+      const status = task.rawStatus;
+      const lane = status === "done" ? "Done" : matches(task, "Blocked") && status !== "in_review" ? "Blocked"
+        : ["in_review", "verifying"].includes(status) ? "Review" : matches(task, "Running") ? "In progress"
+          : status === "assigned" ? "Ready" : "Backlog";
+      lanes.get(lane).push(task);
+    }
+    const board = `<div class="dsh-task-board" aria-label="Task board">${[...lanes].map(([label, tasks]) => `<section class="dsh-task-column"><div class="row between"><h2>${label}</h2><span class="pill">${tasks.length}</span></div>${tasks.map(task => {
+      const progress = taskProgress(task);
+      return `<article class="dsh-task-tile"><small dir="ltr">${escapeHtml(task.id)}</small>${btn(escapeHtml(task.title), `task-detail:${escapeHtml(task.id)}`, "ghost dsh-task-title")}${badge(task.status)}<small>${progress.percent === null ? "No checks recorded" : `${progress.completed}/${progress.total} steps`}</small></article>`;
+    }).join("") || '<p>No tasks</p>'}</section>`).join("")}</div>`;
+    const toggle = ["board", "list"].map(id => `<button type="button" class="tasks-seg-btn${dshTaskView === id ? " active" : ""}" data-action="dsh-task-view:${id}" aria-pressed="${dshTaskView === id}">${id === "board" ? "Board" : "List"}</button>`).join("");
+    return `<section class="dsh-workspace-tasks"><header class="dsh-pagehead"><div><h1>Tasks</h1><p>Track engineering work. Status follows workflow gates.</p></div>${btn("+ New task", "new", "primary")}</header><div class="dsh-task-toolbar"><input class="input" id="taskSearch" placeholder="Search tasks by title or ID" value="${escapeHtml(query)}" aria-label="Search tasks"><div class="tasks-segmented" role="group" aria-label="Task view">${toggle}</div></div><div class="dsh-statusbar"><div class="tasks-segmented" role="group" aria-label="Filter by status">${filters}</div><small>Showing ${visible.length} of ${all.length} tasks</small></div>${dshTaskView === "board" && visible.length ? board : `<div class="dsh-task-table">${table}</div>`}</section>`;
+  }
+
+  function dshWorkspaceNav() {
+    const primary = [["tasks", "Tasks"], ["attention", "Attention"], ["studio", "Plan Studio"]];
+    const more = [["queues", "Queues"], ["batches", "Batches"], ["runs", "Workflow runs"], ["team", "Agents"], ["projects", "Projects"], ["sources", "Issue sources"], ["shipped", "Artifacts"], ["brain", "Knowledge"], ["settings", "Integrations"]];
+    const links = entries => entries.map(([id, label]) => btn(label, `go:${id}`, page === id ? "sm primary" : "sm")).join("");
+    const label = [...primary, ...more].find(([id]) => id === page)?.[1] || (page === "task" ? "Task" : "ATL");
+    return `<nav class="dsh-workspace-nav" aria-label="ATL workspace"><div class="row between"><div class="row"><b>${escapeHtml(document.documentElement.dataset.atlWorkspaceName)}</b><span class="pill violet">ATL plugin</span><small>/ ${label}</small></div>${btn("Return to conversation", "dsh-return-to-conversation", "sm ghost")}</div><div class="bar">${links(primary)}<details class="dsh-workspace-more"><summary>⋯ More</summary><div>${links(more)}</div></details></div></nav>`;
   }
   function pluginMarkSelection() {
     document.querySelectorAll(".plugin-tasks-split [data-task]").forEach((row) => row.classList.toggle("plugin-selected", row.dataset.task === pluginTaskId));
@@ -2153,7 +2201,9 @@ operations: () => {
     const task = pluginTaskId ? derived().tasks.find((item) => item.id === pluginTaskId) : null;
     if (!task) return head("WORKSPACE / TASK", "Task details", "This task is no longer in the snapshot.")
       + `<div class="pad">${btn("← Back to tasks", "plugin-back")}</div>`;
-    return head("WORKSPACE / TASK", task.id, task.title, btn("← Back", "plugin-back") + btn("Ask ATL", `assistant-open:${task.id}`, "primary"))
+    const runnable = !task.intake_only && !task.plan_review_required && ["new", "assigned", "in_progress", "in_review", "verifying"].includes(task.rawStatus);
+    const reviewRun = runnable && currentRun.status !== "running" ? btn("Review task run", `run-task:${task.id}`, "primary") : "";
+    return head("WORKSPACE / TASK", task.id, task.title, btn("← Back", "plugin-back") + btn("Ask ATL", `assistant-open:${task.id}`) + reviewRun)
       + `<div class="task-detail-screen">${taskWorkspaceBody(task, pluginDetailOpen)}</div>`;
   };
 
@@ -2334,7 +2384,8 @@ operations: () => {
     try { sessionStorage.setItem("atl-cp-page", page); } catch { /* storage may be unavailable */ }
     syncRunSnapshot(); if (PLUGIN) ensurePluginTopbar(); nav(); renderProviderStatus(); renderConnectionIndicator();
     if (!(page === "studio" && document.activeElement?.id === "planRepairResponse")) {
-      content.innerHTML = panels[page]?.() || panels.overview();
+      const markup = panels[page]?.() || panels.overview();
+      content.innerHTML = DSH_WORKSPACE ? `<div class="dsh-workspace-page">${dshWorkspaceNav()}${markup}</div>` : markup;
       const freshWorkspace = workspaceHost();
       const freshBody = freshWorkspace?.querySelector(".task-workspace");
       const currentWorkspaceTask = freshBody?.dataset.workspaceTaskId ? derived().tasks.find((item) => item.id === freshBody.dataset.workspaceTaskId) : null;
@@ -3753,6 +3804,9 @@ ${provider.ready ? "" : `<div class="muted tiny" style="margin-top:4px">${escape
     if (value === "mt-save") return void saveMyTasksSettings();
     if (value.startsWith("mt-row:")) return myTasksDetail(decodeURIComponent(value.slice(7)));
     if (value.startsWith("go:")) { close(); page = value.slice(3); render(); if (page === "sources") { render(); void loadIssueSources().catch((error) => { sourceNotice = error.message; }).finally(() => { if (page === "sources") render(); }); } if (page === "projects" || page === "sources") void loadProjectMap(); if (page === "mytasks") { void loadMyTasks().then(() => { const loaded = myTasksSettingsData; if (loaded && (!loaded.connection?.token_present || !loaded.settings?.enabled)) void loadMyTasksProjects(); }); if (!myTasksTimer) myTasksTimer = setInterval(() => { if (page !== "mytasks") { clearInterval(myTasksTimer); myTasksTimer = null; return; } void loadMyTasks({ silent: true }); }, 5000); } return; }
+    if (value === "dsh-return-to-conversation" && DSH_WORKSPACE) { parent.postMessage({ type: "atl-return-to-conversation" }, location.origin); return; }
+    if (value === "dsh-task-view:board" || value === "dsh-task-view:list") { dshTaskView = value.endsWith(":board") ? "board" : "list"; selectedTasks.clear(); render(); return; }
+    if (value === "dsh-reset-task-filters") { query = ""; filter = "All"; render(); $("#taskSearch")?.focus(); return; }
     if (value.startsWith("filter:")) { filter = value.slice(7); page = "tasks"; render(); return; }
     if (value === "blockers") { filter = "Blocked"; queueFilter = "All"; page = "tasks"; render(); return; }
     if (value.startsWith("edit:")) return taskForm(derived().tasks.find((task) => task.id === value.slice(5)));

@@ -1,6 +1,6 @@
 // Runs inside the same-origin DSH frame; all ATL traffic uses the authenticated
 // host connection route, including snapshots and dynamically loaded diagrams.
-export async function frameBootstrap({ id, theme, page }) {
+export async function frameBootstrap({ id, theme, page, project }) {
   const nativeFetch = window.fetch.bind(window);
   const endpoint = new URL('api/atl/request', parent.document.baseURI).href;
   const asset = path => new URL(`api/atl/asset?id=${encodeURIComponent(id)}&path=${encodeURIComponent(path)}`, parent.document.baseURI).href;
@@ -39,6 +39,10 @@ export async function frameBootstrap({ id, theme, page }) {
   }
   try {
     document.documentElement.dataset.atlContext = 'plugin';
+    if (!page) {
+      document.documentElement.dataset.atlWorkspace = 'dsh';
+      document.documentElement.dataset.atlWorkspaceName = project?.split(/[\\/]/).at(-1) || 'Project';
+    }
     if (page) document.documentElement.dataset.atlInitialPage = page;
     localStorage.setItem('atl-cp-theme', theme);
     window.fetch = panelFetch;
@@ -54,6 +58,48 @@ export async function frameBootstrap({ id, theme, page }) {
       if (value && !/^(data:|https?:)/.test(value)) el.setAttribute(key, asset(value));
     });
     document.head.replaceChildren(...source.head.childNodes);
+    if (!page) {
+      const style = document.createElement('style');
+      style.textContent = `
+        html[data-atl-workspace="dsh"] body:has(.dsh-workspace-page) { background: var(--pane); padding-bottom: 0; }
+        html[data-atl-workspace="dsh"] body:has(.dsh-workspace-page) :is(.topbar, #mobile) { display: none; }
+        html[data-atl-workspace="dsh"] .body:has(> .dsh-workspace-page) { max-width: none; padding: 16px 28px 22px; }
+        .dsh-workspace-page { max-width: 1320px; margin-inline: auto; min-width: 0; }
+        .dsh-workspace-nav { display: grid; gap: 12px; padding: 8px 0 12px; margin-bottom: 22px; border-bottom: 1px solid var(--border); }
+        .dsh-workspace-nav .row, .dsh-workspace-nav .bar { flex-wrap: wrap; }
+        .dsh-workspace-more { position: relative; }
+        .dsh-workspace-more summary { cursor: pointer; list-style: none; padding: 7px 11px; border: 1px solid var(--border); border-radius: 7px; }
+        .dsh-workspace-more summary::-webkit-details-marker { display: none; }
+        .dsh-workspace-more > div { position: absolute; inset-block-start: calc(100% + 5px); inset-inline-start: 0; z-index: 5; display: grid; gap: 4px; min-width: 185px; max-height: min(70vh, 480px); overflow: auto; padding: 6px; background: var(--pane); border: 1px solid var(--border); border-radius: 9px; }
+        .dsh-workspace-tasks { display: grid; gap: 16px; color: var(--text); min-width: 0; }
+        .dsh-workspace-tasks .dsh-pagehead { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; }
+        .dsh-workspace-tasks h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.16; }
+        .dsh-workspace-tasks p { margin: 0; color: var(--muted); }
+        .dsh-task-toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+        .dsh-task-toolbar input { flex: 1; min-width: min(200px, 100%); }
+        .dsh-task-toolbar .tasks-segmented { width: auto; border-radius: 10px; }
+        .dsh-task-table { border: 1px solid var(--border); border-radius: 12px; overflow: auto; }
+        .dsh-task-table table { width: 100%; min-width: 640px; border-collapse: collapse; }
+        .dsh-task-table th, .dsh-task-table td { text-align: start; padding: 12px; border-bottom: 1px solid var(--border); }
+        .dsh-task-table th { background: var(--raised); color: var(--muted); font-size: 12px; }
+        .dsh-task-table tr:last-child td { border-bottom: 0; }
+        .dsh-task-table small, .dsh-workspace-tasks > small { color: var(--muted); }
+        .dsh-task-table progress { display: block; width: 100%; accent-color: var(--accent); }
+        .dsh-task-empty { padding: 44px 20px; display: grid; justify-items: center; text-align: center; gap: 8px; }
+        .dsh-task-empty p { max-width: 420px; }
+        .dsh-task-table .bar { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+        .dsh-statusbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .dsh-statusbar .tasks-segmented { width: auto; }
+        .dsh-task-board { display: grid; grid-template-columns: repeat(6, minmax(180px, 1fr)); gap: 12px; overflow: auto; padding-bottom: 8px; }
+        .dsh-task-column { min-height: 300px; padding: 11px; background: var(--raised); border: 1px solid var(--border); border-radius: 10px; }
+        .dsh-task-column h2 { margin: 0; font-size: 14px; }
+        .dsh-task-column > p { margin-top: 12px; }
+        .dsh-task-tile { display: grid; justify-items: start; gap: 8px; background: var(--pane); border: 1px solid var(--border); border-radius: 9px; padding: 12px; margin-top: 9px; }
+        .dsh-task-tile .dsh-task-title { text-align: start; white-space: normal; overflow-wrap: anywhere; padding: 0; }
+        @media (max-width: 640px) { html[data-atl-workspace="dsh"] .body:has(> .dsh-workspace-page) { padding: 16px; } }
+      `;
+      document.head.append(style);
+    }
     if (page) {
       const style = document.createElement('style');
       style.textContent = '#mobile { display: none !important; } html[data-atl-context="plugin"] body { padding-bottom: 0; }';
