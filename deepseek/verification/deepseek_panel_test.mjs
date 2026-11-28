@@ -70,7 +70,7 @@ try {
   // First launch: one click into the panel, no directory setup at any point.
   await page.getByRole('button', { name: 'Open Control Plane', exact: true }).click();
   const frame = page.frameLocator('iframe[title="ATL Control Plane"]');
-  await frame.locator('#mobile [data-page="tasks"]').waitFor({ timeout: 30000 });
+  await frame.locator('.dsh-workspace-tasks').waitFor({ timeout: 30000 });
   assert.equal(await page.locator('#atl-project').count(), 0, 'first launch must auto-open without the directory form');
   assert.ok(fs.existsSync(path.join(homeWorkspace, '.trust', 'manager', 'state.json')), 'auto-open must initialize the ATL home workspace');
   assert.equal(workspaceRecord().project, fs.realpathSync(homeWorkspace), 'the server-side default workspace record must point at the auto-opened home workspace');
@@ -100,11 +100,23 @@ try {
   assert.equal(capture.retry.draft.id, capture.first.draft.id);
 
   // Work in the auto-opened workspace: task creation persists on disk.
-  await frame.locator('#newBtn').click();
+  await frame.locator('.dsh-pagehead [data-action=new]').click();
   await frame.locator('#fTitle').fill('Auto-opened home workspace');
   await frame.getByRole('button', { name: 'Create task', exact: true }).click();
   await frame.getByText('Auto-opened home workspace', { exact: true }).first().waitFor();
   assert.ok(Object.values(JSON.parse(fs.readFileSync(path.join(homeWorkspace, '.trust/manager/state.json'), 'utf8')).tasks).some(task => task.title === 'Auto-opened home workspace'));
+  await frame.getByRole('heading', { name: 'Backlog', exact: true }).waitFor();
+  await frame.getByRole('button', { name: 'List', exact: true }).click();
+  await frame.getByRole('table', { name: 'Tasks' }).getByText('Auto-opened home workspace', { exact: true }).waitFor();
+  await frame.getByRole('textbox', { name: 'Search tasks' }).fill('no-such-task');
+  await frame.getByText('No tasks match this view', { exact: true }).waitFor();
+  await frame.getByRole('button', { name: 'Clear filters' }).click();
+  await frame.getByRole('button', { name: 'Board', exact: true }).click();
+  await frame.getByRole('heading', { name: 'Backlog', exact: true }).waitFor();
+  await frame.getByRole('button', { name: 'Auto-opened home workspace', exact: true }).click();
+  await frame.getByRole('button', { name: 'Review task run', exact: true }).waitFor();
+  await frame.locator('[data-action="plugin-back"]').first().click();
+  await frame.getByRole('heading', { name: 'Backlog', exact: true }).waitFor();
 
   // Host theme drives the embedded page.
   await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
@@ -125,16 +137,16 @@ try {
   assert.ok(await chip.count(), 'remembered workspace chip must be offered on the project form');
   await page.getByLabel('Project directory').fill(project);
   await page.getByRole('button', { name: 'Open Control Plane', exact: true }).click();
-  await frame.locator('#mobile [data-page="tasks"]').waitFor({ timeout: 30000 });
+  await frame.locator('.dsh-workspace-tasks').waitFor({ timeout: 30000 });
   assert.ok(fs.existsSync(path.join(project, '.trust/manager/state.json')), 'explicit open initializes the chosen project');
   assert.equal(workspaceRecord().project, realProject, 'the server-side default workspace record must follow explicit opens');
 
   // Draft survival: an unsubmitted new-task draft survives a remount + reopen.
-  await frame.locator('#newBtn').click();
+  await frame.locator('.dsh-pagehead [data-action=new]').click();
   await frame.locator('#fTitle').fill('Unsubmitted draft probe');
   await page.evaluate(() => window.rerenderMain());
-  await frame.locator('#mobile [data-page="tasks"]').waitFor({ timeout: 30000 });
-  await frame.locator('#newBtn').click();
+  await frame.locator('.dsh-workspace-tasks').waitFor({ timeout: 30000 });
+  await frame.locator('.dsh-pagehead [data-action=new]').click();
   await frame.locator('#fTitle').waitFor({ timeout: 15000 });
   assert.equal(await frame.locator('#fTitle').inputValue(), 'Unsubmitted draft probe', 'unsubmitted draft must survive a remount');
   await frame.getByRole('button', { name: 'Cancel', exact: true }).first().click().catch(() => {});
@@ -145,7 +157,7 @@ try {
   page2.on('pageerror', error => errors2.push(error.message));
   await page2.goto(url);
   await page2.getByRole('button', { name: 'Open Control Plane', exact: true }).click();
-  await page2.frameLocator('iframe[title="ATL Control Plane"]').locator('#mobile [data-page="tasks"]').waitFor({ timeout: 30000 });
+  await page2.frameLocator('iframe[title="ATL Control Plane"]').locator('.dsh-workspace-tasks').waitFor({ timeout: 30000 });
   assert.equal(await page2.locator('#atl-project').count(), 0, 'a fresh page must auto-open the remembered workspace');
   await page2.getByText(realProject, { exact: true }).first().waitFor({ timeout: 15000 });
 
@@ -157,7 +169,7 @@ try {
   page3.on('pageerror', error => errors3.push(error.message));
   await page3.goto(url);
   await page3.getByRole('button', { name: 'Open Control Plane', exact: true }).click();
-  await page3.frameLocator('iframe[title="ATL Control Plane"]').locator('#mobile [data-page="tasks"]').waitFor({ timeout: 30000 });
+  await page3.frameLocator('iframe[title="ATL Control Plane"]').locator('.dsh-workspace-tasks').waitFor({ timeout: 30000 });
   assert.equal(await page3.locator('#atl-project').count(), 0, 'a fresh profile must auto-open the machine default workspace');
   await page3.getByText(realProject, { exact: true }).first().waitFor({ timeout: 15000 });
 
@@ -167,7 +179,7 @@ try {
   // Chips round-trip: switching back to the home workspace restores its task.
   await page2.getByRole('button', { name: 'Change project' }).click();
   await page2.locator('form button', { hasText: path.basename(homeWorkspace) }).first().click();
-  await page2.frameLocator('iframe[title="ATL Control Plane"]').locator('#mobile [data-page="tasks"]').waitFor({ timeout: 30000 });
+  await page2.frameLocator('iframe[title="ATL Control Plane"]').locator('.dsh-workspace-tasks').waitFor({ timeout: 30000 });
   await page2.frameLocator('iframe[title="ATL Control Plane"]').getByText('Auto-opened home workspace', { exact: true }).first().waitFor();
 
   await page2.close();
@@ -179,7 +191,7 @@ try {
   assert.equal(external.status, 400);
   await page.evaluate(() => window.openConversation());
   await page.getByRole('button', { name: 'Open ATL plugin' }).click();
-  await page.getByRole('button', { name: 'Overnight', exact: true }).click();
+  await page.getByRole('navigation', { name: 'ATL views' }).getByRole('button', { name: 'Overnight', exact: true }).click();
   const sideFrame = page.frameLocator('iframe[title="ATL Overnight"]');
   await sideFrame.getByRole('heading', { name: 'Workflow runs', exact: true }).waitFor();
   await sideFrame.getByRole('button', { name: 'New batch', exact: true }).click();

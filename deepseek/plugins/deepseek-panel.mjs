@@ -68,10 +68,10 @@ export function registerDeepSeekPanel(ctx, host) {
   });
   register('/api/atl/view', ['GET'], async request => {
     const url = new URL(request.url), id = url.searchParams.get('id');
-    panelFor(id);
+    const gateway = panelFor(id);
     const requested = url.searchParams.get('page');
     const page = ['overview', 'studio', 'tasks', 'shipped', 'attention', 'batches'].includes(requested) ? requested : null;
-    const args = JSON.stringify({ id, page, theme: url.searchParams.get('theme') === 'light' ? 'light' : 'dark' }).replaceAll('<', '\\u003c');
+    const args = JSON.stringify({ id, page, project: gateway.panel.project, theme: url.searchParams.get('theme') === 'light' ? 'light' : 'dark' }).replaceAll('<', '\\u003c');
     return new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>Loading ATL…<script>(${frameBootstrap.toString()})(${args})</script></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "frame-ancestors 'self'; object-src 'none'", 'referrer-policy': 'no-referrer' } });
   });
   ctx.effect(() => () => panels.clear());
