@@ -121,6 +121,18 @@ Open the printed loopback URL for the Control Plane, or start an ATL session in 
 and invoke `$atl` with the problem. Full guide:
 [Getting started](https://github.com/depie99/Agent-Trust-Ladder/blob/main/README.md).
 
+### Tasks and issue sources in DSH Web
+
+Open **ATL** in the conversation header to reach **Tasks**, **Board tasks**, and
+**Issue sources**. ATL reads saved issue connections from the active project.
+To switch to another local ATL project, open the full workspace and choose
+**Change project**. Session-only credentials may require reauthentication.
+
+**Board tasks** groups work by status. Filter by board project, assignee,
+sprint, and priority. Under **More filters & sorting**, choose **ATL urgency**
+or **Source priority**. To see Azure work assigned to other people, open
+**Settings** and choose **All work items in selected projects**.
+
 ## Updating
 
 Marketplaces cache installed versions. After a new release is announced, refresh:

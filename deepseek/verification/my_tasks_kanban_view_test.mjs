@@ -27,7 +27,10 @@ const item = (id, over = {}) => ({ id, fields: {
   ...over,
 } });
 const workItems = {
-  Alpha: [item(301), item(302, { "System.State": "Doing" }), item(303, { "System.State": "Done" })],
+  Alpha: [item(301), item(304, {
+    "System.AssignedTo": { id: "other", displayName: "Other assignee" },
+    "System.IterationPath": "Alpha\\Sprint 75", "Microsoft.VSTS.Common.Priority": 1,
+  }), item(302, { "System.State": "Doing" }), item(303, { "System.State": "Done" })],
   Beta: [],
 };
 const transport = async (url) => {
@@ -55,6 +58,7 @@ try {
   await page.waitForSelector(".mtr-status-group");
   await page.click('[data-action="mt-settings"]');
   await page.check('[data-mt-project="Beta"]');
+  await page.selectOption("#mtAssignmentScope", "project");
   await page.click('[data-action="mt-save"]');
   await page.waitForFunction(() => document.querySelectorAll(".mt-row").length >= 3);
 
@@ -75,6 +79,17 @@ try {
   assert.ok(aff.every((c) => c === "none" || c === "normal"), "kanban summaries carry no +/− affordance");
   const cards = await page.locator(".mtr-board.is-kanban .mt-row").count();
   assert.ok(cards >= 3, `kanban lanes show their cards (${cards})`);
+
+  const todo = page.locator('[data-mtr-group="proposed"] .mtr-card-open');
+  await todo.first().getByText("Item 304", { exact: true }).waitFor();
+  await page.selectOption('[data-mtr-filter="assignee"]', "Other assignee");
+  assert.equal(await page.locator(".mt-row").count(), 1);
+  await page.selectOption('[data-mtr-filter="sprint"]', "Alpha\\Sprint 74");
+  assert.equal(await page.locator(".mt-row").count(), 0);
+  await page.selectOption('[data-mtr-filter="sprint"]', "Alpha\\Sprint 75");
+  await todo.first().getByText("Item 304", { exact: true }).waitFor();
+  await page.selectOption('[data-mtr-filter="assignee"]', "");
+  await page.selectOption('[data-mtr-filter="sprint"]', "");
 
   // Reload keeps kanban lanes open (view persisted, never stored collapsed).
   await page.reload();

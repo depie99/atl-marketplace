@@ -1027,6 +1027,7 @@ async function handleMyTasksEndpoint(root, res, url, req, myTasks, azureToken, r
         ...(payload.startup_mode !== undefined ? { startup_mode: payload.startup_mode } : {}),
         ...(payload.interval_minutes !== undefined ? { interval_minutes: payload.interval_minutes } : {}),
         ...(payload.projects !== undefined ? { projects: payload.projects } : {}),
+        ...(payload.assignment_scope !== undefined ? { assignment_scope: payload.assignment_scope } : {}),
       });
       if (process.platform === "win32" && payload.startup_mode !== undefined) {
         const startupDir = pathTools.join(process.env.APPDATA || "", "Microsoft", "Windows", "Start Menu", "Programs", "Startup");
@@ -1046,7 +1047,7 @@ async function handleMyTasksEndpoint(root, res, url, req, myTasks, azureToken, r
         // Saving selected projects must fetch them immediately even when the
         // scheduler was already running from runtime startup.
         const projectsChanged = JSON.stringify(previousSettings.projects) !== JSON.stringify(saved.projects);
-        if (saved.schedule_on && (projectsChanged || !previousSettings.enabled || !previousSettings.schedule_on || wasPaused)) {
+        if (saved.schedule_on && (projectsChanged || previousSettings.assignment_scope !== saved.assignment_scope || !previousSettings.enabled || !previousSettings.schedule_on || wasPaused)) {
           void myTasks.check({ reason: "settings" }).catch(() => {});
         }
       } else myTasks.stop();

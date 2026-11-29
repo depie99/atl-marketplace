@@ -114,6 +114,12 @@ assert.ok(!buildMyTasksWiql("Main").includes("IterationPath"), "fetch is sprint-
   const result = await fetchProjectMyWorkItems(cfg, "Main", { token: "t", requestImpl: transport, identity: ME });
   assert.equal(result.records.length, 0, "same display name, different identity id → excluded");
   assert.equal(result.excluded, 1);
+  const board = await fetchProjectMyWorkItems(cfg, "Main", {
+    token: "t", requestImpl: transport, identity: ME, assignmentScope: "project",
+  });
+  assert.equal(board.records.length, 1, "board scope includes other assignees");
+  assert.equal(board.records[0].assigned_to_me, false);
+  assert.doesNotMatch(buildMyTasksWiql("Main", "project"), /@Me/);
 }
 
 // 6. Optional missing fields never fail the item; sanitizer strips scripts.

@@ -6,7 +6,7 @@ const SIDEBAR_KIND = 'atl-work';
 export const inject = ['slots', 'layout', 'sidebarRightTabs', 'sidebarRight'];
 
 const views = [
-  ['overview', 'Overview'], ['studio', 'Spec'], ['tasks', 'Run'],
+  ['tasks', 'Tasks'], ['mytasks', 'Board tasks'], ['sources', 'Issue sources'], ['studio', 'Spec'],
   ['shipped', 'Evidence'], ['attention', 'Attention'], ['batches', 'Overnight'],
 ];
 
@@ -115,10 +115,7 @@ const dockButton = { minHeight: 36, padding: '5px 9px', borderRadius: 8, border:
 const dockAccent = { ...dockButton, borderColor: '#d9d0f4', background: '#f0ebff', color: '#5130a4', fontWeight: 600 };
 
 function AtlSidebar({ layout, close }) {
-  const [view, setView] = useState('overview');
-  const [scope, setScope] = useState('Session');
-  const [tasks, setTasks] = useState(null);
-  const [overviewError, setOverviewError] = useState('');
+  const [view, setView] = useState('tasks');
   const [panel, setPanel] = useState(recallPanel);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -147,30 +144,6 @@ function AtlSidebar({ layout, close }) {
     return () => controller.abort();
   }, [retry]);
 
-  useEffect(() => {
-    if (!panel || view !== 'overview') return;
-    const controller = new AbortController();
-    setOverviewError('');
-    setTasks(null);
-    async function loadOverview() {
-      try {
-        const response = await fetch(new URL('api/atl/request', document.baseURI), {
-          method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal,
-          body: JSON.stringify({ id: panel.id, path: '/api/snapshot', method: 'GET' }),
-        });
-        const reply = await response.json();
-        if (!response.ok || reply.status !== 200) throw new Error(reply.error || 'Could not read project tasks.');
-        const raw = Uint8Array.from(atob(reply.body), value => value.charCodeAt(0));
-        const snapshot = JSON.parse(new TextDecoder().decode(raw));
-        if (!controller.signal.aborted) setTasks(Object.values(snapshot.state?.tasks || {}));
-      } catch (failure) {
-        if (!controller.signal.aborted) setOverviewError(failure.message);
-      }
-    }
-    void loadOverview();
-    return () => controller.abort();
-  }, [panel, view, retry]);
-
   const frame = panel && new URL('api/atl/view', document.baseURI);
   if (frame) {
     frame.searchParams.set('id', panel.id);
@@ -189,23 +162,7 @@ function AtlSidebar({ layout, close }) {
     error ? h('div', { style: { padding: 12 } },
       h('p', { role: 'alert' }, error),
       h('button', { type: 'button', onClick: () => { setError(''); setRetry(value => value + 1); } }, 'Retry'))
-      : frame && view === 'overview' ? h('div', { style: { padding: 14, overflow: 'auto' } },
-        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 7, marginBottom: 14 } },
-          h('button', { type: 'button', style: dockAccent, onClick: () => setView('studio') }, '+ Create plan'),
-          h('button', { type: 'button', style: dockButton, onClick: () => setView('tasks') }, 'Open tasks'),
-          h('button', { type: 'button', style: dockButton, onClick: () => setView('shipped') }, 'View evidence'),
-          h('button', { type: 'button', style: dockButton, onClick: () => setView('batches') }, 'Overnight')),
-        h('div', { role: 'group', 'aria-label': 'Work scope', style: { display: 'flex', gap: 6 } },
-          ...['Session', 'Project'].map(label => h('button', { key: label, type: 'button', 'aria-pressed': scope === label, style: scope === label ? dockAccent : dockButton, onClick: () => setScope(label) }, label))),
-        h('h3', null, scope === 'Session' ? 'This conversation' : 'Project work'),
-        scope === 'Session' ? h('p', null, 'No linked work in this preview.')
-          : overviewError ? h('p', { role: 'alert' }, overviewError)
-            : !tasks ? h('p', { role: 'status' }, 'Loading project work…')
-              : !tasks.length ? h('p', null, 'No tasks in this project.')
-                : h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 } },
-                  ...tasks.map(task => h('li', { key: task.id, style: { padding: 10, border: '1px solid color-mix(in srgb, currentColor 15%, transparent)', borderRadius: 8, overflowWrap: 'anywhere' } },
-                    h('small', null, task.id, ' · ', task.status.replaceAll('_', ' ')), h('div', null, task.title)))))
-        : frame ? h('iframe', { title: `ATL ${views.find(([id]) => id === view)[1]}`, src: frame.href, style: { border: 0, width: '100%', flex: 1, minHeight: 0 }, allow: 'clipboard-write' })
+      : frame ? h('iframe', { title: `ATL ${views.find(([id]) => id === view)[1]}`, src: frame.href, style: { border: 0, width: '100%', flex: 1, minHeight: 0 }, allow: 'clipboard-write' })
         : h('p', { role: 'status', style: { padding: 12 } }, 'Opening ATL workspace…'));
 }
 

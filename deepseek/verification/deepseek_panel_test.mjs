@@ -16,6 +16,7 @@ const reactModules = path.resolve('.tmp-ui-review/deepseek-host/node_modules');
 const { verifyPluginRelease } = await import(pathToFileURL(path.join(installed, 'runtime/lib/plugin-release.mjs')));
 verifyPluginRelease(installed);
 const { apply } = await import(pathToFileURL(path.join(installed, 'plugins/deepseek.mjs')));
+const { loadConnections } = await import(pathToFileURL(path.join(installed, 'runtime/lib/issue-connections.mjs')));
 const { stopDaemon } = await import(pathToFileURL(path.join(installed, 'runtime/lib/daemon.mjs')));
 
 // Pin ATL_HOME so default-workspace resolution (and its workspace.json record)
@@ -33,6 +34,9 @@ assert.ok(definitions.has('atl_start'));
 assert.ok(routes.has('/api/atl/open'));
 const project = fs.mkdtempSync(path.join(os.tmpdir(), 'atl-deepseek-panel-'));
 const realProject = fs.realpathSync(project);
+loadConnections(realProject, {
+  azure: { enabled: true, org_url: 'https://dev.azure.com/fixture', project: 'Saved fixture board' },
+});
 const client = fs.readFileSync(path.join(installed, 'plugin-ui/deepseek-client.js'), 'utf8');
 const fixture = buildSync({ stdin: { contents: `import React from 'react';import{createRoot}from'react-dom/client';window.fixtureReact=React;window.fixtureRoot=createRoot;`, resolveDir: reactModules }, bundle: true, write: false, format: 'iife', platform: 'browser' }).outputFiles[0].text;
 const shell = `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="root"></div><script>${fixture.replaceAll('</script', '<\\/script')}</script><script>
@@ -175,6 +179,20 @@ try {
 
   fs.mkdirSync('.tmp-ui-review/deepseek-evidence', { recursive: true });
   await page3.screenshot({ path: '.tmp-ui-review/deepseek-evidence/embedded-desktop.png', fullPage: true });
+
+  await page3.evaluate(() => window.openConversation());
+  await page3.getByRole('button', { name: 'Open ATL plugin' }).click();
+  const sidebar = page3.getByRole('region', { name: 'ATL Plugin' });
+  await sidebar.frameLocator('iframe[title="ATL Tasks"]').locator('.dsh-workspace-tasks').waitFor();
+  await sidebar.getByRole('button', { name: 'Issue sources', exact: true }).click();
+  const sourcesFrame = sidebar.frameLocator('iframe[title="ATL Issue sources"]');
+  await sourcesFrame.getByRole('heading', { name: 'Issue sources', exact: true }).waitFor();
+  await sourcesFrame.getByText('Saved fixture board (Azure Boards)', { exact: true }).first().waitFor();
+  await sidebar.getByRole('button', { name: 'Board tasks', exact: true }).click();
+  const boardFrame = sidebar.frameLocator('iframe[title="ATL Board tasks"]');
+  await boardFrame.getByRole('heading', { name: 'My Tasks', exact: true }).waitFor();
+  await boardFrame.getByLabel('All assignees').waitFor();
+  await boardFrame.getByLabel('All sprints').waitFor();
 
   // Chips round-trip: switching back to the home workspace restores its task.
   await page2.getByRole('button', { name: 'Change project' }).click();

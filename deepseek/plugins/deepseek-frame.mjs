@@ -39,7 +39,7 @@ export async function frameBootstrap({ id, theme, page, project }) {
   }
   try {
     document.documentElement.dataset.atlContext = 'plugin';
-    if (!page) {
+    if (!page || page === "tasks") {
       document.documentElement.dataset.atlWorkspace = 'dsh';
       document.documentElement.dataset.atlWorkspaceName = project?.split(/[\\/]/).at(-1) || 'Project';
     }
@@ -58,7 +58,7 @@ export async function frameBootstrap({ id, theme, page, project }) {
       if (value && !/^(data:|https?:)/.test(value)) el.setAttribute(key, asset(value));
     });
     document.head.replaceChildren(...source.head.childNodes);
-    if (!page) {
+    if (!page || page === "tasks") {
       const style = document.createElement('style');
       style.textContent = `
         html[data-atl-workspace="dsh"] body:has(.dsh-workspace-page) { background: var(--pane); padding-bottom: 0; }
@@ -98,6 +98,7 @@ export async function frameBootstrap({ id, theme, page, project }) {
         .dsh-task-tile .dsh-task-title { text-align: start; white-space: normal; overflow-wrap: anywhere; padding: 0; }
         @media (max-width: 640px) { html[data-atl-workspace="dsh"] .body:has(> .dsh-workspace-page) { padding: 16px; } }
       `;
+      if (page === "tasks") style.textContent += '.dsh-workspace-nav { display: none; }';
       document.head.append(style);
     }
     if (page) {

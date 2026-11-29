@@ -1288,8 +1288,9 @@ ${feedbackLine}
     const interval = current?.interval_minutes || 15;
     const preset = [5, 15, 30, 60].includes(Number(interval)) ? String(interval) : "custom";
     const startupMode = current?.startup_mode === "windows" ? "windows" : "runtime";
+    const boardScope = `<div class="field"><label class="label" for="mtAssignmentScope">Azure Boards scope</label><select class="input" id="mtAssignmentScope"><option value="mine">Assigned to me</option><option value="project"${myTasksSettingsData.settings?.assignment_scope === "project" ? " selected" : ""}>All work items in selected projects</option></select></div>`;
     const startupChoice = `<fieldset class="field" style="margin-top:12px"><legend class="label">Start checking</legend><label class="mt-projectrow"><input type="radio" name="mtStartupMode" value="runtime" ${startupMode === "runtime" ? "checked" : ""}> When ATL runtime starts</label>${myTasksSettingsData?.connection?.remember_supported ? `<label class="mt-projectrow"><input type="radio" name="mtStartupMode" value="windows" ${startupMode === "windows" ? "checked" : ""}> When I sign in to Windows (starts ATL runtime)</label><p class="muted tiny">Windows can start ATL for this workspace when you sign in; checks run while its runtime is open.</p>` : `<p class="muted tiny">Login startup is currently supported on Windows only. Checks run while the ATL runtime is open.</p>`}</fieldset>`;
-    return `<div class="grid two" style="margin-top:12px"><div class="field"><label class="label" for="mtInterval">Check interval</label><select class="input" id="mtInterval"><option value="5" ${preset === "5" ? "selected" : ""}>Every 5 minutes</option><option value="15" ${preset === "15" ? "selected" : ""}>Every 15 minutes</option><option value="30" ${preset === "30" ? "selected" : ""}>Every 30 minutes</option><option value="60" ${preset === "60" ? "selected" : ""}>Every 60 minutes</option><option value="custom" ${preset === "custom" ? "selected" : ""}>Custom…</option></select></div><div class="field"><label class="label" for="mtIntervalCustom">Custom minutes (1–1440)</label><input class="input" id="mtIntervalCustom" type="number" min="1" max="1440" step="1" value="${preset === "custom" ? escapeHtml(String(interval)) : ""}" ${preset === "custom" ? "" : "hidden"}></div></div>${startupChoice}`;
+    return `<div class="grid two" style="margin-top:12px"><div class="field"><label class="label" for="mtInterval">Check interval</label><select class="input" id="mtInterval"><option value="5" ${preset === "5" ? "selected" : ""}>Every 5 minutes</option><option value="15" ${preset === "15" ? "selected" : ""}>Every 15 minutes</option><option value="30" ${preset === "30" ? "selected" : ""}>Every 30 minutes</option><option value="60" ${preset === "60" ? "selected" : ""}>Every 60 minutes</option><option value="custom" ${preset === "custom" ? "selected" : ""}>Custom…</option></select></div><div class="field"><label class="label" for="mtIntervalCustom">Custom minutes (1–1440)</label><input class="input" id="mtIntervalCustom" type="number" min="1" max="1440" step="1" value="${preset === "custom" ? escapeHtml(String(interval)) : ""}" ${preset === "custom" ? "" : "hidden"}></div></div>${boardScope}${startupChoice}`;
   }
   // Settings live in a dialog opened from the ⚙ header button — the page body
   // never carries the form (owner request 2026-11-11: "keep it in a modal").
@@ -1319,6 +1320,8 @@ ${feedbackLine}
       // a save from a dialog whose list never loaded must keep the saved list,
       // not wipe it with an empty selection.
       const patch = { enabled: true, schedule_on: true, startup_mode: document.querySelector('[name="mtStartupMode"]:checked')?.value || myTasksSettingsData?.settings?.startup_mode || "runtime", interval_minutes: interval };
+      const assignmentScope = $("#mtAssignmentScope");
+      if (assignmentScope) patch.assignment_scope = assignmentScope.value;
       if (document.querySelector("[data-mt-project]") && myTasksSettingsData) patch.projects = [...new Set([...myTasksSetupSelected, ...checkedNow])];
       const result = await planApi("/api/my-tasks/settings", patch);
       myTasksSettingsData = { settings: result.settings };
@@ -2148,36 +2151,43 @@ operations: () => {
     };
     const group = ["All", "Running", "Blocked", "Done"].includes(filter) ? filter : "All";
     const term = query.trim().toLowerCase();
-    const visible = all.filter(task => matches(task, group) && `${task.id} ${task.title}`.toLowerCase().includes(term));
+    const laneLabels = ["Backlog", "Ready", "In progress", "Review", "Done", "Blocked"];
+    const lanes = new Map(laneLabels.map(label => [label, []]));
+    const laneFor = task => {
+      const status = task.rawStatus;
+      return status === "done" ? "Done" : matches(task, "Blocked") && status !== "in_review" ? "Blocked"
+        : ["in_review", "verifying"].includes(status) ? "Review" : matches(task, "Running") ? "In progress"
+          : status === "assigned" ? "Ready" : "Backlog";
+    };
+    const priorityRank = { Urgent: 0, High: 1, Normal: 2, Low: 3 };
+    const queueOrder = new Map((snapshot.queues?.items || []).flatMap(queue => (queue.items || []).map((item, index) => [item.id, index])));
+    const visible = all.filter(task => matches(task, group) && `${task.id} ${task.title}`.toLowerCase().includes(term))
+      .sort((a, b) => laneLabels.indexOf(laneFor(a)) - laneLabels.indexOf(laneFor(b))
+        || (priorityRank[a.priority] ?? 4) - (priorityRank[b.priority] ?? 4)
+        || (queueOrder.get(a.id) ?? Infinity) - (queueOrder.get(b.id) ?? Infinity));
+
     const filters = [["All", "All"], ["Running", "Running"], ["Blocked", "Needs you"], ["Done", "Done"]].map(([id, label]) =>
       `<button type="button" class="tasks-seg-btn${group === id ? " active" : ""}" data-action="filter:${id}" aria-pressed="${group === id}">${label}<span class="tasks-seg-count">${all.filter(task => matches(task, id)).length}</span></button>`).join("");
     const rows = visible.map(task => {
       const id = escapeHtml(task.id);
       const progress = taskProgress(task);
-      return `<tr><td>${btn(escapeHtml(task.title), `task-detail:${id}`, "ghost dsh-task-title")}<br><small dir="ltr">${id}</small></td><td>${escapeHtml(document.documentElement.dataset.atlWorkspaceName)}</td><td>${badge(task.status)}</td><td><small>${progress.percent === null ? "No checks recorded" : `${progress.completed}/${progress.total} steps`}</small></td><td><small>${escapeHtml(task.queue === "Unqueued" ? "Unassigned" : task.queue)}</small></td></tr>`;
+      return `<tr><td>${btn(escapeHtml(task.title), `task-detail:${id}`, "ghost dsh-task-title")}<br><small dir="ltr">${id}</small></td><td>${escapeHtml(document.documentElement.dataset.atlWorkspaceName)}</td><td>${badge(task.status)}<br><small>${escapeHtml(task.priority)}</small></td><td><small>${progress.percent === null ? "No checks recorded" : `${progress.completed}/${progress.total} steps`}</small></td><td><small>${escapeHtml(task.queue === "Unqueued" ? "Unassigned" : task.queue)}</small></td></tr>`;
     }).join("");
     const table = rows
-      ? `<table aria-label="Tasks"><thead><tr><th scope="col">Task</th><th scope="col">Project</th><th scope="col">Stage</th><th scope="col">Progress</th><th scope="col">Queue</th></tr></thead><tbody>${rows}</tbody></table>`
+      ? `<table aria-label="Tasks"><thead><tr><th scope="col">Task</th><th scope="col">Project</th><th scope="col">Status / priority</th><th scope="col">Progress</th><th scope="col">Queue</th></tr></thead><tbody>${rows}</tbody></table>`
       : `<div class="dsh-task-empty"><b>${all.length ? "No tasks match this view" : "No tasks yet"}</b><p>${all.length ? "Clear the search or choose another status." : "Create a task to start tracking work in this project."}</p>${all.length ? btn("Clear filters", "dsh-reset-task-filters", "sm") : btn("+ Create task", "new", "primary")}</div>`;
-    const lanes = new Map(["Backlog", "Ready", "In progress", "Review", "Done", "Blocked"].map(label => [label, []]));
-    for (const task of visible) {
-      const status = task.rawStatus;
-      const lane = status === "done" ? "Done" : matches(task, "Blocked") && status !== "in_review" ? "Blocked"
-        : ["in_review", "verifying"].includes(status) ? "Review" : matches(task, "Running") ? "In progress"
-          : status === "assigned" ? "Ready" : "Backlog";
-      lanes.get(lane).push(task);
-    }
+    for (const task of visible) lanes.get(laneFor(task)).push(task);
     const board = `<div class="dsh-task-board" aria-label="Task board">${[...lanes].map(([label, tasks]) => `<section class="dsh-task-column"><div class="row between"><h2>${label}</h2><span class="pill">${tasks.length}</span></div>${tasks.map(task => {
       const progress = taskProgress(task);
-      return `<article class="dsh-task-tile"><small dir="ltr">${escapeHtml(task.id)}</small>${btn(escapeHtml(task.title), `task-detail:${escapeHtml(task.id)}`, "ghost dsh-task-title")}${badge(task.status)}<small>${progress.percent === null ? "No checks recorded" : `${progress.completed}/${progress.total} steps`}</small></article>`;
+      return `<article class="dsh-task-tile"><small dir="ltr">${escapeHtml(task.id)}</small>${btn(escapeHtml(task.title), `task-detail:${escapeHtml(task.id)}`, "ghost dsh-task-title")}${badge(task.status)}<small>${escapeHtml(task.priority)}</small><small>${progress.percent === null ? "No checks recorded" : `${progress.completed}/${progress.total} steps`}</small></article>`;
     }).join("") || '<p>No tasks</p>'}</section>`).join("")}</div>`;
     const toggle = ["board", "list"].map(id => `<button type="button" class="tasks-seg-btn${dshTaskView === id ? " active" : ""}" data-action="dsh-task-view:${id}" aria-pressed="${dshTaskView === id}">${id === "board" ? "Board" : "List"}</button>`).join("");
     return `<section class="dsh-workspace-tasks"><header class="dsh-pagehead"><div><h1>Tasks</h1><p>Track engineering work. Status follows workflow gates.</p></div>${btn("+ New task", "new", "primary")}</header><div class="dsh-task-toolbar"><input class="input" id="taskSearch" placeholder="Search tasks by title or ID" value="${escapeHtml(query)}" aria-label="Search tasks"><div class="tasks-segmented" role="group" aria-label="Task view">${toggle}</div></div><div class="dsh-statusbar"><div class="tasks-segmented" role="group" aria-label="Filter by status">${filters}</div><small>Showing ${visible.length} of ${all.length} tasks</small></div>${dshTaskView === "board" && visible.length ? board : `<div class="dsh-task-table">${table}</div>`}</section>`;
   }
 
   function dshWorkspaceNav() {
-    const primary = [["tasks", "Tasks"], ["attention", "Attention"], ["studio", "Plan Studio"]];
-    const more = [["queues", "Queues"], ["batches", "Batches"], ["runs", "Workflow runs"], ["team", "Agents"], ["projects", "Projects"], ["sources", "Issue sources"], ["shipped", "Artifacts"], ["brain", "Knowledge"], ["settings", "Integrations"]];
+    const primary = [["tasks", "Tasks"], ["mytasks", "Board tasks"], ["sources", "Issue sources"], ["attention", "Attention"], ["studio", "Plan Studio"]];
+    const more = [["queues", "Queues"], ["batches", "Batches"], ["runs", "Workflow runs"], ["team", "Agents"], ["projects", "Projects"], ["shipped", "Artifacts"], ["brain", "Knowledge"], ["settings", "Integrations"]];
     const links = entries => entries.map(([id, label]) => btn(label, `go:${id}`, page === id ? "sm primary" : "sm")).join("");
     const label = [...primary, ...more].find(([id]) => id === page)?.[1] || (page === "task" ? "Task" : "ATL");
     return `<nav class="dsh-workspace-nav" aria-label="ATL workspace"><div class="row between"><div class="row"><b>${escapeHtml(document.documentElement.dataset.atlWorkspaceName)}</b><span class="pill violet">ATL plugin</span><small>/ ${label}</small></div>${btn("Return to conversation", "dsh-return-to-conversation", "sm ghost")}</div><div class="bar">${links(primary)}<details class="dsh-workspace-more"><summary>⋯ More</summary><div>${links(more)}</div></details></div></nav>`;
