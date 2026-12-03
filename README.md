@@ -23,10 +23,13 @@ opens the existing full ATL panel for project and issue-source management.
 DSH owns the sidebar, conversations, and sessions. The Overnight view uses
 the bundled runtime's batch controls and reports the state recorded by ATL.
 
-DeepSeek release: **0.6.13**, with an embedded Control Plane whose workspace reopens
+<!-- generated:release-summary:start -->
+DeepSeek release: **0.6.24** (ATL commit `585b025`, marketplace commit `a563c47`,
+`engines.dsh`: `>=0.2.2-rc.1 <0.3.0`), with an embedded Control Plane whose workspace reopens
 automatically after tab switches and reloads, remembers workspaces as one-click
 chips, keeps unsubmitted drafts alive, recovers from a dead control plane, and idles
-at near-zero snapshot traffic. Other harness bundles: **0.6.10**.
+at near-zero snapshot traffic. Other harness bundles: **0.6.22** (ATL commit `585b025`).
+<!-- generated:release-summary:end -->
 
 Project home and documentation: [depie99/Agent-Trust-Ladder](https://github.com/depie99/Agent-Trust-Ladder)
 · [Docs site](https://depie99.github.io/Agent-Trust-Ladder/)
@@ -152,10 +155,17 @@ Each release mirrors the build output of
 with marketplace manifests named `atl-marketplace`. Files are stored byte-exact so skill tree
 hashes and verification tooling match the source release.
 
-For each new DeepSeek release, add the package version, publish timestamp,
-full marketplace release commit, and `engines.dsh` value to `dsh-index.json`
-after the release commit is on `main`. DSH compares published package versions
-to decide when to offer an update.
+For each new release, regenerate `atl-release.json`, `dsh-index.json`, `marketplace.json`,
+and the release summary above from `package.json` and the git commit instead of hand-editing them:
+
+```sh
+node scripts/generate-indexes.mjs --atl-commit <atl-sha> --dsh-commit <marketplace-sha>
+node scripts/generate-indexes.mjs --check
+```
+
+CI runs `node scripts/generate-indexes.mjs --check` on every pull request and push to `main`
+to reject manifest, index, catalog, or README drift. DSH compares published package versions
+in `dsh-index.json` to decide when to offer an update.
 
 ## License
 
