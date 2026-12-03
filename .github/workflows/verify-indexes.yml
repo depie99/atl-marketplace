@@ -1,0 +1,27 @@
+name: Verify Marketplace Indexes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify-indexes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Run index generator tests
+        run: node scripts/generate-indexes.test.mjs
+
+      - name: Verify release manifests, DSH index, catalogs, and README have no drift
+        run: node scripts/generate-indexes.mjs --check
