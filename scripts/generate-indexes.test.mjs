@@ -110,6 +110,10 @@ try {
   assert.equal(catalogDrift.ok, false, "hand-edited marketplace.json must fail --check");
   assert.ok(catalogDrift.errors.some((e) => e.includes("marketplace.json")));
 
+  // Known-bad 5: invalid --atl-commit / --dsh-commit inputs are rejected fail-fast.
+  await assert.rejects(() => generateIndexes({ root: fixture, atlCommit: "not-a-sha" }), /--atl-commit/);
+  await assert.rejects(() => generateIndexes({ root: fixture, dshCommit: "abc1234" }), /--dsh-commit/);
+
   console.log("PASS: generate-indexes produces consistent manifests/indexes/README and catches every hand-edit drift");
 } finally {
   fs.rmSync(fixture, { recursive: true, force: true });
