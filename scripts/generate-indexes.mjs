@@ -117,13 +117,19 @@ function findCommitForVersion(root, targetVersion) {
   return null;
 }
 
+const releaseHelperCache = new Map();
+
 async function loadReleaseHelper(targetDir) {
   const helperPath = path.join(targetDir, "runtime", "lib", "plugin-release.mjs");
   if (!fs.existsSync(helperPath)) return null;
-  return import(`${pathToFileURL(helperPath).href}?v=${Date.now()}`);
+  const resolved = path.resolve(helperPath);
+  if (!releaseHelperCache.has(resolved)) {
+    releaseHelperCache.set(resolved, await import(pathToFileURL(resolved).href));
+  }
+  return releaseHelperCache.get(resolved);
 }
 
-export async function buildReleaseManifest(root, target, { atlCommit = null } = {}) {
+export async function buildReleaseManifest(root, target, { atlCommit = null, helper = undefined } = {}) {
   const targetDir = path.join(root, target);
   const pkgPath = path.join(targetDir, "package.json");
   const pkg = readJson(pkgPath);
@@ -135,8 +141,8 @@ export async function buildReleaseManifest(root, target, { atlCommit = null } = 
     throw new Error(`${target}/atl-release.json requires a valid hex commit SHA (got "${commit}")`);
   }
 
-  const helper = await loadReleaseHelper(targetDir);
-  if (!helper) {
+  const resolvedHelper = helper !== undefined ? helper : await loadReleaseHelper(targetDir);
+  if (!resolvedHelper) {
     // Thin-package format (no vendored runtime/): track package identity + commit directly.
     return {
       format: 4,
@@ -147,11 +153,11 @@ export async function buildReleaseManifest(root, target, { atlCommit = null } = 
     };
   }
 
-  const content = helper.sharedContent(targetDir);
+  const content = resolvedHelper.sharedContent(targetDir);
   const depPackages = Array.isArray(existing.dependencies?.packages)
     ? existing.dependencies.packages
     : [];
-  const dependencies = helper.dependencyContent(targetDir, depPackages);
+  const dependencies = resolvedHelper.dependencyContent(targetDir, depPackages);
 
   const panelPath = path.join(targetDir, "plugin-ui", "panel.js");
   if (!fs.existsSync(panelPath)) {
@@ -307,6 +313,12 @@ function presentTargets(root) {
 }
 
 export async function generateIndexes({ root, atlCommit = null, dshCommit = null, check = false } = {}) {
+  if (atlCommit !== null && !SHA_RE.test(String(atlCommit))) {
+    throw new Error(`--atl-commit must be a 7-40 char hex SHA (got "${atlCommit}")`);
+  }
+  if (dshCommit !== null && !FULL_SHA_RE.test(String(dshCommit))) {
+    throw new Error(`--dsh-commit must be a full 40-char hex SHA (got "${dshCommit}")`);
+  }
   const repoRoot = path.resolve(root);
   const errors = [];
   const updated = [];
@@ -317,8 +329,10 @@ export async function generateIndexes({ root, atlCommit = null, dshCommit = null
 
   const manifests = {};
   for (const target of targets) {
-    const manifestPath = path.join(repoRoot, target, "atl-release.json");
-    const expected = await buildReleaseManifest(repoRoot, target, { atlCommit });
+    const targetDir = path.join(repoRoot, target);
+    const manifestPath = path.join(targetDir, "atl-release.json");
+    const helper = await loadReleaseHelper(targetDir);
+    const expected = await buildReleaseManifest(repoRoot, target, { atlCommit, helper });
     manifests[target] = expected;
     const expectedText = formatJson(expected);
     const actualText = fs.existsSync(manifestPath) ? fs.readFileSync(manifestPath, "utf8") : null;
@@ -326,10 +340,9 @@ export async function generateIndexes({ root, atlCommit = null, dshCommit = null
       if (actualText !== expectedText) {
         errors.push(`${target}/atl-release.json drifted from ${target}/package.json and bundle contents (run: node scripts/generate-indexes.mjs)`);
       }
-      const helper = await loadReleaseHelper(path.join(repoRoot, target));
       if (helper) {
         try {
-          helper.verifyPluginRelease(path.join(repoRoot, target));
+          helper.verifyPluginRelease(targetDir);
         } catch (error) {
           errors.push(`${target}: verifyPluginRelease failed: ${error.message}`);
         }
