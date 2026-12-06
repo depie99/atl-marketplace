@@ -521,7 +521,6 @@ async function handleProvidersEndpoint(root, res, req) {
       const protocol = String(payload.protocol || template?.protocol || "custom").toLowerCase();
       const wire = String(payload.wire ?? template?.wire ?? "").trim().toLowerCase();
       const baseUrl = String(payload.base_url ?? (template ? template.baseUrl?.[worker] : "") ?? "").trim();
-      if (!baseUrl) return json(res, 400, { ok: false, error: `refusing to save "${id}": no base URL for worker "${worker}" — pass base_url` });
       const wireProblems = wireMismatches(worker, baseUrl, { protocol, wire });
       if (wireProblems.length) return json(res, 400, { ok: false, error: `refusing to save "${id}": ${wireProblems.join("; ")}` });
       upsertProvider(registry, id, {
@@ -552,13 +551,6 @@ async function handleProvidersEndpoint(root, res, req) {
       const id = String(payload.id || "").trim();
       const builtin = new Set(["codex", "claude", "gapgpt"]);
       if (!getProvider(registry, id) && !builtin.has(id.toLowerCase())) return json(res, 400, { ok: false, error: `no provider named "${id}" in the registry or built-in workers` });
-      // A chat-only provider can plan but cannot execute tasks: making it the
-      // project default would swap a working worker for one that fails at
-      // launch. Keep it selectable for planning, not as the execution default.
-      const selected = getProvider(registry, id);
-      if (String(selected?.worker || "").toLowerCase() === "openai-http") {
-        return json(res, 400, { ok: false, error: `"${id}" is an HTTP planning provider and cannot run tasks; choose a claude or codex provider for the project default` });
-      }
       writeProviderDefault(root, id);
       return json(res, 200, { ok: true, ...await providerView(root) });
     }
