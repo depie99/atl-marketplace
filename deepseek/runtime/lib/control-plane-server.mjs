@@ -477,12 +477,16 @@ async function handleProvidersEndpoint(root, res, req) {
       if (!id) return json(res, 400, { ok: false, error: "provider add needs an id" });
       const template = payload.template ? templateById(payload.template) : null;
       const worker = String(payload.worker || template?.worker || "claude").toLowerCase();
+      const protocol = String(payload.protocol || template?.protocol || "custom").toLowerCase();
+      const wire = String(payload.wire ?? template?.wire ?? "").trim().toLowerCase();
       const baseUrl = String(payload.base_url ?? (template ? template.baseUrl?.[worker] : "") ?? "").trim();
-      const wireProblems = wireMismatches(worker, baseUrl);
+      if (!baseUrl) return json(res, 400, { ok: false, error: `refusing to save "${id}": no base URL for worker "${worker}" — pass base_url` });
+      const wireProblems = wireMismatches(worker, baseUrl, { protocol, wire });
       if (wireProblems.length) return json(res, 400, { ok: false, error: `refusing to save "${id}": ${wireProblems.join("; ")}` });
       upsertProvider(registry, id, {
         label: String(payload.label || template?.label || id),
-        protocol: String(payload.protocol || template?.protocol || "custom").toLowerCase(),
+        protocol,
+        wire,
         worker,
         base_url: baseUrl,
         model: String(payload.model || template?.models?.[0] || "").trim(),
@@ -507,6 +511,13 @@ async function handleProvidersEndpoint(root, res, req) {
       const id = String(payload.id || "").trim();
       const builtin = new Set(["codex", "claude", "gapgpt"]);
       if (!getProvider(registry, id) && !builtin.has(id.toLowerCase())) return json(res, 400, { ok: false, error: `no provider named "${id}" in the registry or built-in workers` });
+      // A chat-only provider can plan but cannot execute tasks: making it the
+      // project default would swap a working worker for one that fails at
+      // launch. Keep it selectable for planning, not as the execution default.
+      const selected = getProvider(registry, id);
+      if (String(selected?.worker || "").toLowerCase() === "openai-http") {
+        return json(res, 400, { ok: false, error: `"${id}" is an HTTP planning provider and cannot run tasks; choose a claude or codex provider for the project default` });
+      }
       writeProviderDefault(root, id);
       return json(res, 200, { ok: true, ...providerView(root) });
     }
@@ -522,13 +533,14 @@ async function handleProvidersEndpoint(root, res, req) {
       if (payload.label !== undefined) patch.label = String(payload.label).trim() || id;
       if (payload.worker !== undefined) patch.worker = String(payload.worker).trim().toLowerCase();
       if (payload.protocol !== undefined) patch.protocol = String(payload.protocol).trim().toLowerCase();
+      if (payload.wire !== undefined) patch.wire = String(payload.wire).trim().toLowerCase();
       if (payload.base_url !== undefined) patch.base_url = String(payload.base_url).trim();
       if (payload.model !== undefined) patch.model = String(payload.model).trim();
       if (payload.models !== undefined) patch.models = Array.isArray(payload.models) ? payload.models.map(String) : [];
       if (payload.thinking_level !== undefined) patch.thinking_level = String(payload.thinking_level).trim();
-      if (!Object.keys(patch).length) return json(res, 400, { ok: false, error: "provider update needs at least one of label, worker, protocol, base_url, model, models" });
+      if (!Object.keys(patch).length) return json(res, 400, { ok: false, error: "provider update needs at least one of label, worker, protocol, wire, base_url, model, models" });
       const updated = upsertProvider(registry, id, patch);
-      const wireProblems = wireMismatches(updated.worker, updated.base_url);
+      const wireProblems = wireMismatches(updated.worker, updated.base_url, { protocol: updated.protocol, wire: updated.wire });
       if (wireProblems.length) return json(res, 400, { ok: false, error: `refusing to update "${id}": ${wireProblems.join("; ")}` });
       saveUserProviders(registry);
       return json(res, 200, { ok: true, ...providerView(root) });

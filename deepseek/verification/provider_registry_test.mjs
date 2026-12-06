@@ -5,7 +5,7 @@ import path from "node:path";
 import process from "node:process";
 import { buildInvocation } from "../runtime/lib/worker.mjs";
 import { discoverProvider, providerForRole, providerNames, providerProfile, providerSpec } from "../runtime/lib/providers.mjs";
-import { PROVIDER_TEMPLATES, providerChoices, requireReadyProvider, stageCodexHome, upsertProvider, wireMismatches } from "../runtime/lib/userProviders.mjs";
+import { PROVIDER_TEMPLATES, providerChoices, requireReadyProvider, stageCodexHome, upsertProvider, validateProviderEntry, wireMismatches } from "../runtime/lib/userProviders.mjs";
 
 assert.deepEqual(
   PROVIDER_TEMPLATES.filter((template) => ["openai", "gemini", "zai", "anthropic", "custom"].includes(template.id)).map((template) => template.id),
@@ -20,6 +20,14 @@ for (const glmId of ["zai", "bigmodel"]) {
   assert.equal(glm.protocol, "anthropic", `${glmId} template uses the Anthropic wire`);
 }
 const userRegistry = { version: 2, providers: {} };
+const providerBin = fs.mkdtempSync(path.join(os.tmpdir(), "atl-provider-bin-"));
+// Windows resolves the .cmd shims; POSIX needs the extensionless entry. Create
+// both so the readiness assertion is not host-dependent.
+for (const name of ["claude", "codex"]) {
+  fs.writeFileSync(path.join(providerBin, `${name}.cmd`), "@echo off\n", "utf8");
+  fs.writeFileSync(path.join(providerBin, name), "#!/bin/sh\n", { encoding: "utf8", mode: 0o755 });
+}
+const providerEnv = { ...process.env, PATH: `${providerBin}${path.delimiter}${process.env.PATH || ""}` };
 upsertProvider(userRegistry, "zai-main", {
   label: "My GLM",
   protocol: "anthropic",
@@ -30,10 +38,13 @@ upsertProvider(userRegistry, "zai-main", {
   models: ["glm-5.3", "glm-5.3-flash"],
   thinking_level: "high",
 });
-const choice = providerChoices(userRegistry)[0];
+const choice = providerChoices(userRegistry, { env: providerEnv })[0];
 assert.deepEqual({ id: choice.id, protocol: choice.protocol, base_url: choice.base_url, model: choice.model, thinking_level: choice.thinking_level }, { id: "zai-main", protocol: "anthropic", base_url: "https://api.z.ai/api/anthropic", model: "glm-5.3", thinking_level: "high" }, "provider choices expose editable connection settings without key material");
 assert.equal(Object.hasOwn(choice, "api_key"), false, "provider choices never expose API keys");
 assert.equal(choice.ready, true, "claude worker on the Anthropic endpoint is a viable provider");
+const missingCliChoice = providerChoices(userRegistry, { env: { PATH: "" }, platform: "win32" })[0];
+assert.equal(missingCliChoice.ready, false, "a configured API provider is not ready when its worker CLI is absent");
+assert.ok(missingCliChoice.problems.some((problem) => problem.includes('claude') && problem.includes('PATH')), "missing CLI readiness names the executable and PATH");
 
 // Wire mismatches must be flagged BEFORE any spend: requireReadyProvider refuses.
 const mismatched = { version: 2, providers: {} };
@@ -44,12 +55,77 @@ upsertProvider(mismatched, "codex-glm", {
 const flagged = providerChoices(mismatched)[0];
 assert.equal(flagged.ready, false, "codex worker on a chat-only endpoint is refused as not ready");
 assert.ok(flagged.problems.some((problem) => problem.includes("claude")), "the refusal names the fix: switch the worker to claude");
-assert.throws(() => requireReadyProvider("codex-glm", { registry: mismatched }), /claude/, "model generation refuses a wire-mismatched provider before spending");
+assert.throws(() => requireReadyProvider("codex-glm", { registry: mismatched, env: providerEnv }), /claude/, "model generation refuses a wire-mismatched provider before spending");
 
 const claudeMismatch = wireMismatches("claude", "https://api.z.ai/api/coding/paas/v4");
 assert.equal(claudeMismatch.length, 1, "claude worker on an OpenAI chat endpoint is flagged");
 assert.deepEqual(wireMismatches("codex", "https://api.openai.com/v1"), [], "codex on a Responses-capable endpoint is clean");
 assert.deepEqual(wireMismatches("claude", "https://api.z.ai/api/anthropic"), [], "claude on the Anthropic endpoint is clean");
+assert.deepEqual(wireMismatches("claude", "https://api.anthropic.com"), [], "claude on native api.anthropic.com is clean");
+
+// Explicit wire + expanded endpoint matrix (issue #1 wire readiness coverage).
+for (const url of [
+  "https://openrouter.ai/api/v1",
+  "https://api.deepseek.com/v1",
+  "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "https://myres.openai.azure.com/openai/deployments/gpt-4o",
+  "https://api.anthropic.com",
+  "http://localhost:11434/v1",
+  "https://relay.example.com/v1",
+]) {
+  const issues = wireMismatches("codex", url);
+  assert.ok(issues.length >= 1, `codex must flag incompatible or unverified wire endpoint ${url}`);
+  assert.ok(issues.some((msg) => /responses/i.test(msg)), `codex mismatch for ${url} names expected wire (responses)`);
+}
+for (const url of [
+  "https://api.openai.com/v1",
+  "https://openrouter.ai/api/v1",
+  "https://api.deepseek.com/v1",
+  "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "https://myres.openai.azure.com/openai/deployments/gpt-4o",
+  "http://localhost:11434/v1",
+  "https://relay.example.com/v1",
+]) {
+  const issues = wireMismatches("claude", url);
+  assert.ok(issues.length >= 1, `claude must flag OpenAI endpoint ${url}`);
+  assert.ok(issues.some((msg) => /anthropic/i.test(msg)), `claude mismatch for ${url} names expected wire (anthropic)`);
+}
+// Explicit wire/protocol declarations catch mismatches even on known/custom URLs and unlock custom gateways.
+assert.ok(wireMismatches("codex", "https://api.openai.com/v1", { wire: "chat-completions" }).some((msg) => /responses/i.test(msg)), "explicit chat-completions wire mismatches codex even on api.openai.com/v1");
+assert.ok(wireMismatches("claude", "https://custom.example.com/gw", { protocol: "openai" }).some((msg) => /anthropic/i.test(msg)), "explicit protocol=openai mismatches claude");
+assert.ok(wireMismatches("codex", "https://custom.example.com/gw", { protocol: "anthropic" }).some((msg) => /responses/i.test(msg)), "explicit protocol=anthropic mismatches codex");
+assert.ok(wireMismatches("openai-http", "https://api.anthropic.com", { protocol: "openai" }).some((msg) => /chat-completions/i.test(msg)), "openai-http rejects Anthropic endpoints");
+assert.deepEqual(wireMismatches("codex", "https://relay.example.com/v1", { protocol: "openai", wire: "responses" }), [], "explicit wire=responses allows a custom Responses-capable /v1 gateway");
+assert.deepEqual(wireMismatches("claude", "https://relay.example.com/v1", { protocol: "anthropic", wire: "anthropic" }), [], "explicit wire=anthropic allows a custom Anthropic /v1 gateway");
+assert.deepEqual(wireMismatches("claude", "https://openrouter.ai/api/v1", { protocol: "anthropic", wire: "anthropic" }), [], "explicit wire=anthropic unlocks multi-wire gateways like OpenRouter for claude");
+assert.deepEqual(wireMismatches("codex", "https://myres.openai.azure.com/openai/deployments/gpt-5", { protocol: "openai", wire: "responses" }), [], "explicit wire=responses unlocks Azure deployments when configured for Responses");
+assert.deepEqual(wireMismatches("codex", "http://localhost:11434/v1", { protocol: "openai", wire: "responses" }), [], "explicit wire=responses unlocks Responses-capable Ollama builds");
+assert.ok(wireMismatches("codex", "https://api.z.ai/api/anthropic", { protocol: "openai", wire: "responses" }).length >= 1, "definitive Anthropic paths stay blocked for codex even with explicit wire=responses");
+assert.ok(wireMismatches("codex", "https://api.openai.com/v1/chat/completions", { protocol: "openai", wire: "responses" }).length >= 1, "literal chat/completions URLs stay blocked for codex even with explicit wire=responses");
+assert.ok(wireMismatches("claude", "https://api.openai.com/v1", { protocol: "anthropic", wire: "anthropic" }).length >= 1, "native api.openai.com stays blocked for claude even with explicit wire=anthropic");
+for (const chatUrl of [
+  "https://openrouter.ai/api/v1",
+  "https://api.deepseek.com/v1",
+  "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "https://myres.openai.azure.com/openai/deployments/gpt-4o",
+  "http://localhost:11434/v1",
+]) {
+  assert.deepEqual(
+    validateProviderEntry({ id: "relay", worker: "openai-http", protocol: "openai", wire: "chat-completions", base_url: chatUrl, api_key: "sk-test", model: "m-1" }),
+    [],
+    `openai-http validates cleanly against chat-completions endpoint ${chatUrl}`,
+  );
+}
+assert.ok(
+  validateProviderEntry({ id: "bad-wire", worker: "openai-http", protocol: "openai", wire: "bogus", base_url: "https://relay.example.com/v1", api_key: "sk-test", model: "m-1" })
+    .some((msg) => /wire "bogus"/.test(msg)),
+  "unknown wire values fail validation",
+);
+for (const chatTemplateId of ["gemini", "openrouter"]) {
+  const tpl = PROVIDER_TEMPLATES.find((template) => template.id === chatTemplateId);
+  assert.equal(tpl.worker, "openai-http", `${chatTemplateId} template defaults to openai-http instead of Responses-only codex`);
+  assert.equal(tpl.wire, "chat-completions", `${chatTemplateId} template declares chat-completions wire`);
+}
 
 // The staged codex home must declare the only wire current codex accepts.
 const stagedHome = stageCodexHome({ id: "atl-wire-probe", label: "probe", worker: "codex", base_url: "https://api.openai.com/v1", api_key: "k", model: "gpt-5.6" });
@@ -58,6 +134,7 @@ assert.match(stagedConfig, /wire_api = "responses"/, "staged codex config declar
 assert.doesNotMatch(stagedConfig, /wire_api = "chat"/, "staged codex config never declares the removed chat wire");
 fs.rmSync(stagedHome, { recursive: true, force: true });
 assert.equal(fs.existsSync(path.join(os.homedir(), ".atl", "codex", "atl-wire-probe")), false, "the probe's staged codex home is cleaned up");
+fs.rmSync(providerBin, { recursive: true, force: true });
 
 const config = {
   providers: {

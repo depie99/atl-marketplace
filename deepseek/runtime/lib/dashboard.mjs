@@ -2449,13 +2449,18 @@ export async function runDashboard(root, { once = false, plain = false } = {}) {
       const f = flow.fields;
       try {
         if (!f.id || !f.base_url || !f.api_key) throw new Error("The form is incomplete — name, base URL, and API key are required.");
-        const wireProblems = wireMismatches(f.worker || "claude", f.base_url);
+        const template = templateById(f.template);
+        const worker = f.worker || template?.worker || "claude";
+        const protocol = f.protocol || template?.protocol || "custom";
+        const wire = f.wire ?? template?.wire ?? "";
+        const wireProblems = wireMismatches(worker, f.base_url, { protocol, wire });
         if (wireProblems.length) throw new Error(`This provider cannot work as configured — ${wireProblems.join("; ")}`);
         const registry = loadUserProviders();
-        const template = templateById(f.template);
         upsertProvider(registry, f.id, {
           label: template && template.id !== "custom" ? template.label : f.id,
-          worker: f.worker || "claude",
+          protocol,
+          wire,
+          worker,
           base_url: f.base_url,
           api_key: f.api_key,
           model: f.model || "",
@@ -2463,8 +2468,10 @@ export async function runDashboard(root, { once = false, plain = false } = {}) {
         });
         saveUserProviders(registry);
         ui.providerFlow = null;
-        if (alsoUse) setProjectProvider(f.id);
-        else flash(`Provider "${f.id}" saved. Select it with u to make it this project's default.`);
+        if (alsoUse) {
+          if (worker === "openai-http") throw new Error(`Provider "${f.id}" is saved for planning; an HTTP provider cannot run tasks, so it was not made the project default.`);
+          setProjectProvider(f.id);
+        } else flash(`Provider "${f.id}" saved. Select it with u to make it this project's default.`);
         refreshSnapshot();
       } catch (error) {
         ui.error = error.message;
