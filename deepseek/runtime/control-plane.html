@@ -3894,6 +3894,8 @@ textarea.input {
   .studio-workspace {
     flex-direction: column;
     min-height: 0;
+    margin-inline: -12px;
+    overflow: visible;
   }
   .studio-workspace[data-mobile-pane=conversation] .studio-plan {
     display: none;
@@ -3907,6 +3909,11 @@ textarea.input {
   .studio-pane {
     min-height: 0;
     width: 100%;
+    border-radius: 0;
+    border-inline: 0;
+  }
+  .studio-pane-head {
+    border-radius: 0;
   }
   .studio-conversation {
     width: 100%;
@@ -3915,9 +3922,11 @@ textarea.input {
     max-height: none;
     flex: none;
     min-height: 30vh;
+    padding-inline: 14px;
   }
   .studio-plan-body {
     max-height: none;
+    padding-inline: 14px;
   }
   .studio-settings-body {
     position: fixed;
@@ -3939,10 +3948,16 @@ textarea.input {
   .studio-composer-input {
     font-size: 14px;
   }
+  .studio-mobile-tabs {
+    margin-inline: -12px;
+    padding-inline: 12px;
+    background: var(--raised);
+  }
   .studio-nextstep {
     position: sticky;
     bottom: 0;
     z-index: 5;
+    border-radius: 0;
   }
   .studio-question {
     padding: 14px;
@@ -9803,6 +9818,14 @@ html[data-atl-context=plugin] .task-row:focus-visible {
 }
 
 @media (max-width: 639px) {
+  html[data-atl-context=plugin] {
+    scroll-padding-block-end: calc(104px + env(safe-area-inset-bottom));
+  }
+  html[data-atl-context=plugin] .studio-settings-body {
+    bottom: calc(104px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 128px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
   html[data-atl-context=plugin] .mobile {
     position: fixed;
     inset-inline: 0;
@@ -9814,10 +9837,12 @@ html[data-atl-context=plugin] .task-row:focus-visible {
     border-top: 1px solid var(--border);
     background: var(--pane);
     justify-content: space-around;
+    align-items: flex-start;
   }
   html[data-atl-context=plugin] .mobile .btn {
     flex: 1;
     min-width: 0;
+    overflow: hidden;
   }
   html[data-atl-context=plugin] .mobile .btn {
     flex-wrap: wrap;
@@ -9827,8 +9852,28 @@ html[data-atl-context=plugin] .task-row:focus-visible {
   html[data-atl-context=plugin] .mobile .btn {
     flex-direction: column;
   }
+  html[data-atl-context=plugin] .mobile .plugin-nav-label {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 10px;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  html[data-atl-context=plugin] .mobile .nav-badges {
+    margin-inline-start: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+  }
+  html[data-atl-context=plugin] .mobile .nav-pill {
+    font-size: 9px;
+    padding: 0 4px;
+  }
   html[data-atl-context=plugin] body {
-    padding-bottom: 72px;
+    padding-bottom: 104px;
   }
 }
 html[data-atl-context=plugin] .task-row .btn {
