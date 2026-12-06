@@ -27,10 +27,13 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../ATL-dsh-release/deepseek/plugins/deepseek-client.mjs
+// plugins/deepseek-client.mjs
 var deepseek_client_exports = {};
 __export(deepseek_client_exports, {
+  AtlInlineCard: () => AtlInlineCard,
+  AtlModeChip: () => AtlModeChip,
   AtlPanel: () => AtlPanel,
+  AtlPrimaryAction: () => AtlPrimaryAction,
   apply: () => apply,
   inject: () => inject
 });
@@ -52,6 +55,157 @@ var views = [
 ];
 var WORKSPACE_KEY = "atl-dsh-workspace";
 var WORKSPACE_LIST_KEY = "atl-dsh-workspaces";
+var composerStates = /* @__PURE__ */ new Map();
+var composerListeners = /* @__PURE__ */ new Map();
+function composerState(sessionId) {
+  return composerStates.get(sessionId) || { enabled: false };
+}
+function subscribeComposer(sessionId, listener) {
+  const listeners = composerListeners.get(sessionId) || /* @__PURE__ */ new Set();
+  listeners.add(listener);
+  composerListeners.set(sessionId, listeners);
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) composerListeners.delete(sessionId);
+  };
+}
+function updateComposer(sessionId, patch) {
+  composerStates.set(sessionId, { ...composerState(sessionId), ...patch });
+  for (const listener of composerListeners.get(sessionId) || []) listener();
+}
+function useComposerState(sessionId) {
+  const [state, setState] = (0, import_react.useState)(() => composerState(sessionId));
+  (0, import_react.useEffect)(() => {
+    setState(composerState(sessionId));
+    return subscribeComposer(sessionId, () => setState(composerState(sessionId)));
+  }, [sessionId]);
+  return state;
+}
+function AtlModeChip({ enabled, onToggle }) {
+  return h("button", {
+    type: "button",
+    className: "atl-mode-chip",
+    "aria-label": "ATL mode",
+    "aria-pressed": enabled,
+    onClick: onToggle,
+    style: {
+      minHeight: 32,
+      padding: "4px 10px",
+      border: "1px solid #d9d0f4",
+      borderRadius: 999,
+      background: enabled ? "#f0ebff" : "transparent",
+      color: enabled ? "#5130a4" : "inherit",
+      font: "inherit",
+      fontSize: 12,
+      fontWeight: 650,
+      cursor: "pointer",
+      whiteSpace: "nowrap"
+    }
+  }, "ATL");
+}
+function AtlPrimaryAction({ enabled, busy = false, disabled = false, revisionMode = false, onClick }) {
+  return h("button", {
+    type: "button",
+    className: "atl-primary-action",
+    disabled: disabled || busy,
+    "aria-busy": busy,
+    onClick,
+    style: {
+      minHeight: 32,
+      padding: "4px 11px",
+      border: 0,
+      borderRadius: 8,
+      background: "#5639c6",
+      color: "#fff",
+      font: "inherit",
+      fontSize: 12,
+      fontWeight: 700,
+      cursor: disabled || busy ? "not-allowed" : "pointer",
+      opacity: disabled || busy ? 0.62 : 1,
+      whiteSpace: "nowrap"
+    }
+  }, busy ? "Preparing\u2026" : revisionMode ? "Propose change" : "Send to ATL", enabled && !revisionMode && !busy ? " \u2192" : "");
+}
+function AtlInlineCard({ state = "idle", title, message, onRetry }) {
+  if (state === "idle") return null;
+  const statusRole = state === "failed" ? "alert" : "status";
+  const titleByState = {
+    loading: "Preparing ATL preview",
+    disabled: "ATL capture is not connected yet",
+    failed: "ATL preview failed",
+    success: title || "Conversation captured"
+  };
+  const messageByState = {
+    loading: "Preparing this conversation for ATL\u2026",
+    disabled: "Your draft stays in DSH. Capture will be enabled when the Marketplace Host route is connected.",
+    failed: message || "The preview could not be loaded. Try again.",
+    success: message || "The conversation preview is ready."
+  };
+  return h(
+    "section",
+    {
+      className: `atl-inline-card is-${state}`,
+      role: statusRole,
+      "aria-label": "ATL conversation preview",
+      style: {
+        display: "grid",
+        gap: 8,
+        minWidth: 0,
+        margin: "8px 0 0",
+        padding: 12,
+        border: `1px solid ${state === "failed" ? "#c85a63" : "color-mix(in srgb, currentColor 18%, transparent)"}`,
+        borderRadius: 10,
+        background: "color-mix(in srgb, currentColor 4%, transparent)",
+        overflowWrap: "anywhere"
+      }
+    },
+    h("strong", null, titleByState[state] || "ATL conversation preview"),
+    h("span", null, messageByState[state] || message || ""),
+    state === "failed" && onRetry ? h("button", {
+      type: "button",
+      onClick: onRetry,
+      style: {
+        justifySelf: "start",
+        minHeight: 32,
+        padding: "5px 10px",
+        borderRadius: 8,
+        border: "1px solid currentColor",
+        background: "transparent",
+        color: "inherit",
+        font: "inherit",
+        cursor: "pointer"
+      }
+    }, "Retry preview") : null
+  );
+}
+function AtlComposerControl({ sessionId, previewFixture }) {
+  const state = useComposerState(sessionId);
+  const previewState = previewFixture?.state || (state.enabled ? "disabled" : "idle");
+  const busy = previewState === "loading";
+  return h(
+    "div",
+    { className: "atl-composer-control", style: { display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 } },
+    h(AtlModeChip, { enabled: state.enabled, onToggle: () => updateComposer(sessionId, { enabled: !state.enabled }) }),
+    state.enabled ? h(AtlPrimaryAction, {
+      enabled: true,
+      busy,
+      disabled: previewState === "disabled",
+      revisionMode: previewFixture?.revisionMode === true,
+      onClick: previewFixture?.onAction
+    }) : null
+  );
+}
+function AtlComposerDock({ sessionId, previewFixture }) {
+  const state = useComposerState(sessionId);
+  const previewState = previewFixture?.state || (state.enabled ? "disabled" : "idle");
+  if (!state.enabled && !previewFixture?.state) return null;
+  return h(AtlInlineCard, {
+    state: previewState,
+    title: previewFixture?.title,
+    message: previewFixture?.message,
+    onRetry: previewFixture?.onRetry
+  });
+}
 var livePanel = null;
 function rememberPanel(value) {
   livePanel = { id: value.id, project: value.project };
@@ -248,9 +402,21 @@ function AtlSidebar({ layout, close }) {
     ) : frame ? h("iframe", { title: `ATL ${views.find(([id]) => id === view)[1]}`, src: frame.href, style: { border: 0, width: "100%", flex: 1, minHeight: 0 }, allow: "clipboard-write" }) : h("p", { role: "status", style: { padding: 12 } }, "Opening ATL workspace\u2026")
   );
 }
-function apply(ctx) {
+function apply(ctx, { previewFixture = null } = {}) {
   ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: PANEL }, () => h(AtlPanel, { returnToConversation: () => ctx.layout.selectPanel(null) })));
   ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({ name: "sidebar.panellist", id: PANEL, order: 15, label: () => "ATL" }, ({ size = 20 }) => h("span", { "aria-hidden": true, style: { fontSize: size, fontWeight: 700 } }, "\u25C7")));
+  ctx.slots.inject("conversation.input.right", () => ctx.slots.register({
+    name: "conversation.input.right",
+    id: "atl-composer-control",
+    order: 25,
+    inject: (sessionId) => ({ sessionId })
+  }, ({ sessionId }) => h(AtlComposerControl, { key: sessionId, sessionId, previewFixture })));
+  ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
+    name: "conversation.input.dock",
+    id: "atl-composer-preview",
+    order: 25,
+    inject: (sessionId) => ({ sessionId })
+  }, ({ sessionId }) => h(AtlComposerDock, { key: sessionId, sessionId, previewFixture })));
   if (ctx.sidebarRightTabs?.register) {
     ctx.effect(() => ctx.sidebarRightTabs.register({
       id: SIDEBAR,

@@ -29,6 +29,24 @@ snapshot; startup verifies installed content, and `atl_info` exposes its identit
 `npm run plugins:test` also rejects changed or missing assets. This is an integrity
 and parity check, not a cryptographic signature of the publisher.
 
+Marketplace DSH packages also record `coreCommit` and `marketplaceCommit` in the
+release manifest. `version` identifies the installable plugin, `runtimeVersion`
+identifies the bundled Core runtime, and `coreCommit` pins its source revision.
+
+Marketplace is the source of truth for the DSH plugin adapter and its compiled
+client. DSH composer contributions belong in this adapter; ATL Core continues to
+own plans, tasks, runs, evidence and learning. Build the client from this checkout
+with `npm ci` followed by `npm run build:dsh`, then pack from `deepseek/`. This
+builder reads Marketplace sources only and verifies the manifest against the
+recorded Core pin; it must not import or copy from a dirty Core checkout. Each
+release records its exact verified Core revision in `coreCommit`.
+
+The current DSH composer port registers `conversation.input.right` and
+`conversation.input.dock` through the public Conversation slots package. Its
+capture action remains disabled until a supported DSH Host route exists; preview
+fixture data is test-only. Do not treat composer presentation as a Core task,
+plan or run, and do not add a second domain implementation to the adapter.
+
 Production dependencies are copied from the lockfile into each plugin and declared
 as npm bundled dependencies, so installed archives require no `npm install`.
 Release manifest format 3 fingerprints these dependency files and the compiled

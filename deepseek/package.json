@@ -1,12 +1,15 @@
 {
   "name": "@depie99/atl-plugin",
-  "version": "0.6.24",
+  "version": "0.6.25-native.8",
   "description": "Full ATL: engineering skills, workflows, persistent tasks, bounded execution and the local Control Plane.",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=22",
     "dsh": ">=0.2.2-rc.1 <0.3.0"
+  },
+  "scripts": {
+    "build:dsh": "node scripts/build-dsh-client.mjs"
   },
   "files": [
     "atl-release.json",
@@ -35,6 +38,12 @@
     "atl-connect": "runtime/atl-connect.mjs"
   },
   "dependencies": {},
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.64.1",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
   "bundledDependencies": [],
   "main": "./plugins/deepseek.mjs",
   "exports": {

@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "kind": "atl-delivery-receipt",
+  "task": {
+    "id": "ATL-V12-Scopes-1A-3A",
+    "source": {
+      "system": "implementation-guide",
+      "id": "ATL V12 implementation guide",
+      "revision": "1dd96b5052951203f72dbd41e390e0081171c3a197522e698102582b05d70029"
+    }
+  },
+  "content": {
+    "revision": "476d2733ffe42b78eb788f802ff2074b27af2254ea81024f28b1f0613d17b0fe",
+    "files": {
+      "artifacts/1a-reference/01-composer-atl-on.png": "a2d1fb5e46af69512a1b3b341ce4b751cd2fd262c57be33258082da505db0732",
+      "artifacts/1a-reference/02-intake-board.png": "af9fe33189e8675265e99394a96fd0b3e6d894099fdaf873c9e4d99edf72a3be",
+      "artifacts/1a-reference/03-intake-list.png": "abc240d5bb7a67a53d0fbbf912ed0005617dbd294fe29430b9ea9d612e07beef",
+      "artifacts/1a-reference/04-issue-plan-evidence-pending.png": "d6f0d65c7670936f731f2545f35294ffb238f184e9069c4139a4228808ab7505",
+      "artifacts/1a-reference/05-issue-plan-evidence-passed.png": "b49682d8e033c78c22dfc038262dc22e2c4b81143832a59dbefcdf0d9e8fb627",
+      "artifacts/1a-reference/06-issue-plan-tasks-skills.png": "26dccc3d0f67bf582ae18675a96e591487833090aae47f02a83ef5bba3797043",
+      "artifacts/1a-reference/07-issue-plan-review-footer.png": "24c48bee4e6da8b83ef909e4f36cb0e8651c2f8d77006d6dd3585fe2cb61dadd",
+      "artifacts/1a-reference/reference-journey.json": "35bc8a59d0ebe534f8f2a737fa3c05b6b0a7ddbed3622acc771bbbd08a8a12e5",
+      "artifacts/2a-baseline/reproduction.md": "7200255a0b100671b296db51f853db7caf7ba21a0559a2ce412ef784b5206430",
+      "artifacts/3a-live/live-result.json": "699befaebf355cd07f1fef189511e4d36d66dcf937e13400324b81640850fc0f",
+      "deepseek/atl-release.json": "00d46f33216f14c1cd9f0b18f6d562543e910b44450fe2ad0acd9b1a9b8ff542",
+      "deepseek/package-lock.json": "2867e4f2aa51ee9077ecbdafa6284a5a204dc49836119e17d9b4b90ad9a1205d",
+      "deepseek/package.json": "dc41181315b323b2434362b682488d27db858311c940d8d2150d0b847129a560",
+      "deepseek/plugin-ui/deepseek-client.js": "cf93afb55748871538395485a681fdfb3d50b7601bf0418fd64d925b049ff56d",
+      "deepseek/plugins/deepseek-client.mjs": "2f22b59172b6d76d1f056736ed4b1116e084bf46d655a99dbfc4c65936c9a602",
+      "deepseek/plugins/README.md": "d12f29fac47223918035354900a742659f7df64cfd44838b62492cb78f576618",
+      "deepseek/scripts/build-dsh-client.mjs": "ef3e7fbedba4a9b214b09b72934f7521cbc2e7d9189a0712f6b971aed329e096",
+      "docs/atl-v12-scopes-1a-3a.md": "ecce2c863a7cc6a89c4bf0386f821d06e5a041a4183c9055b3c24fcee5c873c2",
+      "tests/dsh/profile-recovery.ps1": "10419bb67646b7988a30f210aa03535c25df449c0f689752ce6d4b6b492e6311",
+      "tests/dsh/profile-recovery.test.mjs": "25cc3ed3baf8f9bae96bfc25e3576a26056f00824c1467c82ef5385c8b563215",
+      "tests/dsh/scope-1a-reference.test.mjs": "c17905f05ef9970dacdb3c375835c3c77ffb04102fc0eaced948c49b9d5a4362",
+      "tests/dsh/scope-2a-3a-live.mjs": "5a31a52f52ee1576482828d84b1d0f5249fc4c9539a8b69f3c1b992f3ae7e607",
+      "tests/dsh/scope-3.test.mjs": "e4cfe25dde373f09cb3fb3a748ed3b75336c99ac2fd587c8e8c34b33f4a49e43"
+    },
+    "modes": {}
+  },
+  "checks": [
+    {
+      "id": "build-dsh",
+      "required": true,
+      "result": "pass",
+      "coverage": "complete",
+      "content_revision": "476d2733ffe42b78eb788f802ff2074b27af2254ea81024f28b1f0613d17b0fe",
+      "command": "npm run build:dsh",
+      "verified_by": "Codex"
+    },
+    {
+      "id": "scope-1a-reference",
+      "required": true,
+      "result": "pass",
+      "coverage": "complete",
+      "content_revision": "476d2733ffe42b78eb788f802ff2074b27af2254ea81024f28b1f0613d17b0fe",
+      "command": "node tests/dsh/scope-1a-reference.test.mjs",
+      "verified_by": "Codex"
+    },
+    {
+      "id": "scope-2a-disposable-recovery",
+      "required": true,
+      "result": "pass",
+      "coverage": "complete",
+      "content_revision": "476d2733ffe42b78eb788f802ff2074b27af2254ea81024f28b1f0613d17b0fe",
+      "command": "node tests/dsh/profile-recovery.test.mjs <0.6.24> <0.6.25-native.8>",
+      "verified_by": "Codex"
+    },
+    {
+      "id": "scope-3a-fixture-regression",
+      "required": true,
+      "result": "pass",
+      "coverage": "complete",
+      "content_revision": "476d2733ffe42b78eb788f802ff2074b27af2254ea81024f28b1f0613d17b0fe",
+      "command": "node tests/dsh/scope-3.test.mjs",
+      "verified_by": "Codex"
+    },
+    {
+      "id": "scope-1b-live-slot-placement",
+      "required": true,
+      "result": "blocked",
+      "coverage": "partial",
+      "content_revision": "476d2733ffe42b78eb788f802ff2074b27af2254ea81024f28b1f0613d17b0fe",
+      "command": "node tests/dsh/scope-2a-3a-live.mjs <candidate-archive.tgz>",
+      "verified_by": "Codex"
+    },
+    {
+      "id": "scope-3a-live-interaction",
+      "required": true,
+      "result": "blocked",
+      "coverage": "partial",
+      "content_revision": "476d2733ffe42b78eb788f802ff2074b27af2254ea81024f28b1f0613d17b0fe",
+      "command": "node tests/dsh/scope-2a-3a-live.mjs <candidate-archive.tgz>",
+      "verified_by": "Codex"
+    }
+  ],
+  "review": {
+    "result": "not-run",
+    "content_revision": "476d2733ffe42b78eb788f802ff2074b27af2254ea81024f28b1f0613d17b0fe",
+    "reviewer": "Codex",
+    "independent": false
+  },
+  "findings": [
+    {
+      "id": "dsh-live-composer-placement",
+      "severity": "major",
+      "status": "open",
+      "blocking": true,
+      "requirement": "1B and 3A live placement/visual acceptance",
+      "path": "tests/dsh/scope-2a-3a-live.mjs",
+      "content_revision": "476d2733ffe42b78eb788f802ff2074b27af2254ea81024f28b1f0613d17b0fe",
+      "evidence": "The installed client and composer contribution loaded, but DSH Preview Notice reappeared and blocked interaction; result is artifacts/3a-live/live-result.json.",
+      "disposition": "Resolve host setup/modal and run both first-message and established-session composer observations at planned viewports/themes."
+    },
+    {
+      "id": "user-profile-data-recovery",
+      "severity": "blocker",
+      "status": "open",
+      "blocking": true,
+      "requirement": "2A user-level profile preservation and recovery",
+      "path": "artifacts/2a-baseline/reproduction.md",
+      "content_revision": "476d2733ffe42b78eb788f802ff2074b27af2254ea81024f28b1f0613d17b0fe",
+      "evidence": "Disposable DSH backup/restore passed. Earlier user ATL workspace/session and daemon changes plus two local screenshots remain unreviewed.",
+      "disposition": "Keep the recovery question open until the user-level artifacts are reviewed; do not use the existing profile for tests."
+    },
+    {
+      "id": "independent-review",
+      "severity": "major",
+      "status": "open",
+      "blocking": true,
+      "requirement": "Independent review of final content revision",
+      "path": "docs/atl-v12-scopes-1a-3a.md",
+      "content_revision": "476d2733ffe42b78eb788f802ff2074b27af2254ea81024f28b1f0613d17b0fe",
+      "evidence": "No independent reviewer has approved this exact content revision.",
+      "disposition": "Request review on the draft PR."
+    }
+  ],
+  "decisions": [],
+  "artifacts": [
+    {
+      "id": "01-composer-atl-on.png",
+      "path": "artifacts/1a-reference/01-composer-atl-on.png",
+      "sha256": "a2d1fb5e46af69512a1b3b341ce4b751cd2fd262c57be33258082da505db0732",
+      "kind": "visual-capture",
+      "availability": "available",
+      "attribution": "Codex",
+      "command": "node tests/dsh/scope-1a-reference.test.mjs"
+    },
+    {
+      "id": "02-intake-board.png",
+      "path": "artifacts/1a-reference/02-intake-board.png",
+      "sha256": "af9fe33189e8675265e99394a96fd0b3e6d894099fdaf873c9e4d99edf72a3be",
+      "kind": "visual-capture",
+      "availability": "available",
+      "attribution": "Codex",
+      "command": "node tests/dsh/scope-1a-reference.test.mjs"
+    },
+    {
+      "id": "03-intake-list.png",
+      "path": "artifacts/1a-reference/03-intake-list.png",
+      "sha256": "abc240d5bb7a67a53d0fbbf912ed0005617dbd294fe29430b9ea9d612e07beef",
+      "kind": "visual-capture",
+      "availability": "available",
+      "attribution": "Codex",
+      "command": "node tests/dsh/scope-1a-reference.test.mjs"
+    },
+    {
+      "id": "04-issue-plan-evidence-pending.png",
+      "path": "artifacts/1a-reference/04-issue-plan-evidence-pending.png",
+      "sha256": "d6f0d65c7670936f731f2545f35294ffb238f184e9069c4139a4228808ab7505",
+      "kind": "visual-capture",
+      "availability": "available",
+      "attribution": "Codex",
+      "command": "node tests/dsh/scope-1a-reference.test.mjs"
+    },
+    {
+      "id": "05-issue-plan-evidence-passed.png",
+      "path": "artifacts/1a-reference/05-issue-plan-evidence-passed.png",
+      "sha256": "b49682d8e033c78c22dfc038262dc22e2c4b81143832a59dbefcdf0d9e8fb627",
+      "kind": "visual-capture",
+      "availability": "available",
+      "attribution": "Codex",
+      "command": "node tests/dsh/scope-1a-reference.test.mjs"
+    },
+    {
+      "id": "06-issue-plan-tasks-skills.png",
+      "path": "artifacts/1a-reference/06-issue-plan-tasks-skills.png",
+      "sha256": "26dccc3d0f67bf582ae18675a96e591487833090aae47f02a83ef5bba3797043",
+      "kind": "visual-capture",
+      "availability": "available",
+      "attribution": "Codex",
+      "command": "node tests/dsh/scope-1a-reference.test.mjs"
+    },
+    {
+      "id": "07-issue-plan-review-footer.png",
+      "path": "artifacts/1a-reference/07-issue-plan-review-footer.png",
+      "sha256": "24c48bee4e6da8b83ef909e4f36cb0e8651c2f8d77006d6dd3585fe2cb61dadd",
+      "kind": "visual-capture",
+      "availability": "available",
+      "attribution": "Codex",
+      "command": "node tests/dsh/scope-1a-reference.test.mjs"
+    },
+    {
+      "id": "live-result",
+      "path": "artifacts/3a-live/live-result.json",
+      "sha256": "699befaebf355cd07f1fef189511e4d36d66dcf937e13400324b81640850fc0f",
+      "kind": "test-result",
+      "availability": "available",
+      "attribution": "Codex",
+      "command": "node tests/dsh/scope-2a-3a-live.mjs <candidate-archive.tgz>"
+    },
+    {
+      "id": "dsh-live-modal-capture",
+      "path": "artifacts/3a-live/dsh-after-notice.png",
+      "sha256": "fc42f6252f47951f7de48ef0a93e840e76cb5cef9c2b7a710d765d55c42d20a0",
+      "kind": "visual-capture",
+      "availability": "local-only",
+      "attribution": "Codex",
+      "command": "node tests/dsh/scope-2a-3a-live.mjs <candidate-archive.tgz>"
+    },
+    {
+      "id": "candidate-archive",
+      "path": "artifacts/2a-baseline/depie99-atl-plugin-0.6.25-native.8.tgz",
+      "sha256": "4e86c228a87bd74eb921c43521da1a328d19a944d03af351968aa41607271c5b",
+      "kind": "package",
+      "availability": "local-only",
+      "attribution": "Codex",
+      "command": "npm pack --pack-destination ../artifacts/2a-baseline"
+    }
+  ],
+  "host": {
+    "capabilities": {
+      "execution": true,
+      "independent_review": false,
+      "visual_observation": true,
+      "budget_enforcement": false
+    }
+  },
+  "visual_change": true,
+  "usage": {
+    "coverage": "unknown"
+  },
+  "claimed_verdict": "blocked",
+  "created_at": "2026-12-06T12:45:55.5947123Z"
+}

@@ -12,6 +12,100 @@ const views = [
 
 const WORKSPACE_KEY = 'atl-dsh-workspace';
 const WORKSPACE_LIST_KEY = 'atl-dsh-workspaces';
+
+// Small session-local state shared by the composer toolbar and its inline dock.
+// The dock remains a visual preview until the authenticated capture route is
+// ported into the Marketplace Host adapter in a later scope.
+const composerStates = new Map();
+const composerListeners = new Map();
+const ATL_CARD_STATES = ['loading', 'disabled', 'failed', 'success'];
+function composerState(sessionId) { return composerStates.get(sessionId) || { enabled: false }; }
+function subscribeComposer(sessionId, listener) {
+  const listeners = composerListeners.get(sessionId) || new Set();
+  listeners.add(listener);
+  composerListeners.set(sessionId, listeners);
+  return () => { listeners.delete(listener); if (!listeners.size) composerListeners.delete(sessionId); };
+}
+function updateComposer(sessionId, patch) {
+  composerStates.set(sessionId, { ...composerState(sessionId), ...patch });
+  for (const listener of composerListeners.get(sessionId) || []) listener();
+}
+function useComposerState(sessionId) {
+  const [state, setState] = useState(() => composerState(sessionId));
+  useEffect(() => {
+    setState(composerState(sessionId));
+    return subscribeComposer(sessionId, () => setState(composerState(sessionId)));
+  }, [sessionId]);
+  return state;
+}
+
+export function AtlModeChip({ enabled, onToggle }) {
+  return h('button', {
+    type: 'button', className: 'atl-mode-chip', 'aria-label': 'ATL mode',
+    'aria-pressed': enabled, onClick: onToggle,
+    style: { minHeight: 32, padding: '4px 10px', border: '1px solid #d9d0f4', borderRadius: 999,
+      background: enabled ? '#f0ebff' : 'transparent', color: enabled ? '#5130a4' : 'inherit',
+      font: 'inherit', fontSize: 12, fontWeight: 650, cursor: 'pointer', whiteSpace: 'nowrap' },
+  }, 'ATL');
+}
+
+export function AtlPrimaryAction({ enabled, busy = false, disabled = false, revisionMode = false, onClick }) {
+  return h('button', {
+    type: 'button', className: 'atl-primary-action', disabled: disabled || busy,
+    'aria-busy': busy,
+    onClick,
+    style: { minHeight: 32, padding: '4px 11px', border: 0, borderRadius: 8,
+      background: '#5639c6', color: '#fff', font: 'inherit', fontSize: 12, fontWeight: 700,
+      cursor: disabled || busy ? 'not-allowed' : 'pointer', opacity: disabled || busy ? .62 : 1,
+      whiteSpace: 'nowrap' },
+  }, busy ? 'Preparing…' : revisionMode ? 'Propose change' : 'Send to ATL', enabled && !revisionMode && !busy ? ' →' : '');
+}
+
+export function AtlInlineCard({ state = 'idle', title, message, onRetry }) {
+  if (state === 'idle') return null;
+  const statusRole = state === 'failed' ? 'alert' : 'status';
+  const titleByState = {
+    loading: 'Preparing ATL preview', disabled: 'ATL capture is not connected yet',
+    failed: 'ATL preview failed', success: title || 'Conversation captured',
+  };
+  const messageByState = {
+    loading: 'Preparing this conversation for ATL…',
+    disabled: 'Your draft stays in DSH. Capture will be enabled when the Marketplace Host route is connected.',
+    failed: message || 'The preview could not be loaded. Try again.',
+    success: message || 'The conversation preview is ready.',
+  };
+  return h('section', {
+    className: `atl-inline-card is-${state}`, role: statusRole, 'aria-label': 'ATL conversation preview',
+    style: { display: 'grid', gap: 8, minWidth: 0, margin: '8px 0 0', padding: 12,
+      border: `1px solid ${state === 'failed' ? '#c85a63' : 'color-mix(in srgb, currentColor 18%, transparent)'}`,
+      borderRadius: 10, background: 'color-mix(in srgb, currentColor 4%, transparent)', overflowWrap: 'anywhere' },
+  }, h('strong', null, titleByState[state] || 'ATL conversation preview'),
+  h('span', null, messageByState[state] || message || ''),
+  state === 'failed' && onRetry ? h('button', { type: 'button', onClick: onRetry,
+    style: { justifySelf: 'start', minHeight: 32, padding: '5px 10px', borderRadius: 8,
+      border: '1px solid currentColor', background: 'transparent', color: 'inherit', font: 'inherit', cursor: 'pointer' } }, 'Retry preview') : null);
+}
+
+function AtlComposerControl({ sessionId, previewFixture }) {
+  const state = useComposerState(sessionId);
+  const previewState = previewFixture?.state || (state.enabled ? 'disabled' : 'idle');
+  const busy = previewState === 'loading';
+  return h('div', { className: 'atl-composer-control', style: { display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 } },
+    h(AtlModeChip, { enabled: state.enabled, onToggle: () => updateComposer(sessionId, { enabled: !state.enabled }) }),
+    state.enabled ? h(AtlPrimaryAction, {
+      enabled: true, busy, disabled: previewState === 'disabled', revisionMode: previewFixture?.revisionMode === true,
+      onClick: previewFixture?.onAction,
+    }) : null);
+}
+
+function AtlComposerDock({ sessionId, previewFixture }) {
+  const state = useComposerState(sessionId);
+  const previewState = previewFixture?.state || (state.enabled ? 'disabled' : 'idle');
+  if (!state.enabled && !previewFixture?.state) return null;
+  return h(AtlInlineCard, { state: previewState, title: previewFixture?.title,
+    message: previewFixture?.message, onRetry: previewFixture?.onRetry });
+}
+
 // dsh unmounts the keyed main slot on every tab switch and remounts it on return,
 // but this client module and its plugin fiber stay loaded. Keeping the open panel
 // at module scope (plus a durable copy for fresh page loads) is what makes the
@@ -166,9 +260,17 @@ function AtlSidebar({ layout, close }) {
         : h('p', { role: 'status', style: { padding: 12 } }, 'Opening ATL workspace…'));
 }
 
-export function apply(ctx) {
+export function apply(ctx, { previewFixture = null } = {}) {
   ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL }, () => h(AtlPanel, { returnToConversation: () => ctx.layout.selectPanel(null) })));
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL, order: 15, label: () => 'ATL' }, ({ size = 20 }) => h('span', { 'aria-hidden': true, style: { fontSize: size, fontWeight: 700 } }, '◇')));
+  ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
+    name: 'conversation.input.right', id: 'atl-composer-control', order: 25,
+    inject: sessionId => ({ sessionId }),
+  }, ({ sessionId }) => h(AtlComposerControl, { key: sessionId, sessionId, previewFixture })));
+  ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock', id: 'atl-composer-preview', order: 25,
+    inject: sessionId => ({ sessionId }),
+  }, ({ sessionId }) => h(AtlComposerDock, { key: sessionId, sessionId, previewFixture })));
   if (ctx.sidebarRightTabs?.register) {
     ctx.effect(() => ctx.sidebarRightTabs.register({
       id: SIDEBAR,

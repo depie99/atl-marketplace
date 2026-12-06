@@ -1,10 +1,13 @@
 {
   "format": 3,
-  "version": "0.6.24",
+  "version": "0.6.25-native.8",
   "runtimeVersion": "0.2.0",
   "commit": "585b025",
+  "coreCommit": "585b0250efcdd80ec9279ac377f912d4e30e3990",
+  "marketplaceCommit": "81851ac27fa9defee065c19c77ab0bdd961cabbb",
+  "marketplaceWorkingTree": "modified",
   "content": {
-    "sha256": "bd6f3e99f80c45631230c953ee5591ee5e1699581dff635a530a65bc758f5cec",
+    "sha256": "7cfdde57577f02e5139873b1ab15e877e38ecf405d47adf20f99cee3bd995063",
     "files": {
       "runtime/README.md": "ff507fbcc7362f7fc59d7f98e1805ad36a0d99fbf20deff726407c5f7a51a422",
       "runtime/assets/atl-logo.svg": "1c12870ee9b3e90ea07dde99510d498c841d7a97c760d588a2a616237de13861",
@@ -552,8 +555,8 @@
       "verification/worker_test.mjs": "4d1cc7a8308d9bc8e13d16a428d16151504196940626378d8340e1c6c69e8bbb",
       "verification/worker_windows_timeout_test.mjs": "277a87ba14b2d9e5cc7eb839f053b230ebb0d89427199c09816509e5c1aa2e4f",
       "verification/workspace_test.mjs": "2e346088d444f6cdcffedba5b6f259e98c56a0a2fb2ede922e9f27b7da7d23bb",
-      "plugins/README.md": "d4ef29b67a61f07ceb8589cf39e86f362d7fd80203dc3e68e1567214f5ba5d90",
-      "plugins/deepseek-client.mjs": "93e930791a5de1d4a5fe4073bad187dff050a1cf475d2b1851fefb6f73c06423",
+      "plugins/README.md": "d12f29fac47223918035354900a742659f7df64cfd44838b62492cb78f576618",
+      "plugins/deepseek-client.mjs": "2f22b59172b6d76d1f056736ed4b1116e084bf46d655a99dbfc4c65936c9a602",
       "plugins/deepseek-frame.mjs": "67517e4d863192221778060403fc251aa781279e82ce47204083fd45a44beb5d",
       "plugins/deepseek-host.mjs": "187ee55459533a74b7364924293cc5a4e3b0ccdcd3fdb5517f143f12029f0241",
       "plugins/deepseek-panel.mjs": "81f5d9c14a10e75b7c8d3b8e04a956b4073db16ad8902e2b565e1ed811157f64",
@@ -572,7 +575,7 @@
     "sha256": "ae65fac5926f19a3f0120cae84adf7e670ea70a98ed7240d3ba3d27cb5ef65bb",
     "deepseek": {
       "path": "plugin-ui/deepseek-client.js",
-      "sha256": "eb4ffb1c2bfb1a7692d47db5a08e50e1289f02cca096f8a164175cc72342f10c"
+      "sha256": "cf93afb55748871538395485a681fdfb3d50b7601bf0418fd64d925b049ff56d"
     }
   }
 }

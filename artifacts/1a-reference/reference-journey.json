@@ -1,0 +1,1859 @@
+{
+  "design": {
+    "file": "atl-v12-reviewed.html",
+    "sha256": "1dd96b5052951203f72dbd41e390e0081171c3a197522e698102582b05d70029"
+  },
+  "browser": "Chromium 156.0.8078.4",
+  "viewports": [
+    "1440x900"
+  ],
+  "fixtureNotice": "V12 issue IDs, evidence results, task data, providers, and progress are mockup fixtures.",
+  "snapshots": [
+    {
+      "file": "01-composer-atl-on.png",
+      "viewport": "1440x900",
+      "theme": "light",
+      "clickPath": [
+        "Conversation",
+        "ATL mode off",
+        "ATL mode on",
+        "Type draft"
+      ],
+      "actionLabels": [
+        {
+          "text": "Conversation",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Live progress",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Run & queues",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Overnight",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugin manager",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Feature launcher",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Ecosystem fit",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Web vs terminal",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Architecture",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Dark",
+          "ariaLabel": "Switch color theme",
+          "disabled": false
+        },
+        {
+          "text": "Notes",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Reset demo",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugins",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Automation tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL 2",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Search refactor no ATL work yet",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Pagination fix ATL-045 · running · 1/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Verification refactor ATL-043 · review",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Accessibility review ATL-046 · ready",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Update test suite ATL-035 · backlog",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Capture session learning",
+          "ariaLabel": "Capture session learning",
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "More session actions",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Attach files",
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Send to ATL",
+          "ariaLabel": "Send to ATL",
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "file": "02-intake-board.png",
+      "viewport": "1440x900",
+      "theme": "light",
+      "clickPath": [
+        "Plugin manager",
+        "Enable Issue intake row",
+        "Feature launcher",
+        "Issue intake"
+      ],
+      "actionLabels": [
+        {
+          "text": "Conversation",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Live progress",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Run & queues",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Overnight",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugin manager",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Feature launcher",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Ecosystem fit",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Web vs terminal",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Architecture",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Dark",
+          "ariaLabel": "Switch color theme",
+          "disabled": false
+        },
+        {
+          "text": "Notes",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Reset demo",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugins",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Automation tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL 2",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Search refactor ATL-042 · implementing · 2/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Pagination fix ATL-045 · running · 1/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Verification refactor ATL-043 · review",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Accessibility review ATL-046 · ready",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Update test suite ATL-035 · backlog",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugins",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Agent Trust Ladder enabled",
+          "disabled": false
+        },
+        {
+          "text": "Configure",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Capture & planning",
+          "disabled": false
+        },
+        {
+          "text": "Configure",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Live progress",
+          "disabled": false
+        },
+        {
+          "text": "Configure",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Tasks",
+          "disabled": false
+        },
+        {
+          "text": "Configure",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Run & queues",
+          "disabled": false
+        },
+        {
+          "text": "Configure",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Overnight",
+          "disabled": false
+        },
+        {
+          "text": "Settings",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Issue intake",
+          "disabled": false
+        },
+        {
+          "text": "Settings",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Review & evidence",
+          "disabled": false
+        },
+        {
+          "text": "Settings",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Learn, Knowledge & Brain",
+          "disabled": false
+        },
+        {
+          "text": "Preflight",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Open full Control Plane",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Close panel",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Add panel",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Expand panel",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Full screen",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Close panel",
+          "disabled": false
+        },
+        {
+          "text": "Back",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "All features",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Back to chat",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "◇",
+          "ariaLabel": "Feature launcher",
+          "disabled": false
+        },
+        {
+          "text": "Tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Attention 2",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plan",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Run & queues",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Overnight",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Connect",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Board",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "List",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Expand panel",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "All 5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Open 4",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Needs planning 4",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Planned 1",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Deferred 0",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plan in chat",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Defer",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plan in chat",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Defer",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plan in chat",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Defer",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plan in chat",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Defer",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Open ATL-045",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Open plan in chat",
+          "ariaLabel": null,
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "file": "03-intake-list.png",
+      "viewport": "1440x900",
+      "theme": "light",
+      "clickPath": [
+        "Issue intake",
+        "List"
+      ],
+      "actionLabels": [
+        {
+          "text": "Conversation",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Live progress",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Run & queues",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Overnight",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugin manager",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Feature launcher",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Ecosystem fit",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Web vs terminal",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Architecture",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Dark",
+          "ariaLabel": "Switch color theme",
+          "disabled": false
+        },
+        {
+          "text": "Notes",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Reset demo",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugins",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Automation tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL 2",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Search refactor ATL-042 · implementing · 2/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Pagination fix ATL-045 · running · 1/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Verification refactor ATL-043 · review",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Accessibility review ATL-046 · ready",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Update test suite ATL-035 · backlog",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugins",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Agent Trust Ladder enabled",
+          "disabled": false
+        },
+        {
+          "text": "Configure",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Capture & planning",
+          "disabled": false
+        },
+        {
+          "text": "Configure",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Live progress",
+          "disabled": false
+        },
+        {
+          "text": "Configure",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Tasks",
+          "disabled": false
+        },
+        {
+          "text": "Configure",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Run & queues",
+          "disabled": false
+        },
+        {
+          "text": "Configure",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Overnight",
+          "disabled": false
+        },
+        {
+          "text": "Settings",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Issue intake",
+          "disabled": false
+        },
+        {
+          "text": "Settings",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Review & evidence",
+          "disabled": false
+        },
+        {
+          "text": "Settings",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Learn, Knowledge & Brain",
+          "disabled": false
+        },
+        {
+          "text": "Preflight",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Open full Control Plane",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Close panel",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Add panel",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Expand panel",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Full screen",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Close panel",
+          "disabled": false
+        },
+        {
+          "text": "Back",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "All features",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Back to chat",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "◇",
+          "ariaLabel": "Feature launcher",
+          "disabled": false
+        },
+        {
+          "text": "Tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Attention 2",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plan",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Run & queues",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Overnight",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Connect",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Board",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "List",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Expand panel",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "All 5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Open 4",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Needs planning 4",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Planned 1",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Deferred 0",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plan in chat",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Defer",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plan in chat",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Defer",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Open ATL-045",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Open plan in chat",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plan in chat",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Defer",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plan in chat",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Defer",
+          "ariaLabel": null,
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "file": "04-issue-plan-evidence-pending.png",
+      "viewport": "1440x900",
+      "theme": "light",
+      "clickPath": [
+        "Board",
+        "Plan in chat · CI issue"
+      ],
+      "actionLabels": [
+        {
+          "text": "Conversation",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Live progress",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Run & queues",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Overnight",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugin manager",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Feature launcher",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Ecosystem fit",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Web vs terminal",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Architecture",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Dark",
+          "ariaLabel": "Switch color theme",
+          "disabled": false
+        },
+        {
+          "text": "Notes",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Reset demo",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Next stage",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Pause / resume",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Reset",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugins",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Automation tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL 2",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Search refactor ATL-042 · implementing · 2/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Pagination fix ATL-045 · running · 1/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Verification refactor ATL-043 · review",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Accessibility review ATL-046 · ready",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Update test suite ATL-035 · backlog",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "GitHub Actions run #8812 · CI is failing on main",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Capture session learning",
+          "ariaLabel": "Capture session learning",
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "More session actions",
+          "disabled": false
+        },
+        {
+          "text": "1 Evidence",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "2 Tasks & skills",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "3 Review",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Run evidence check",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Back to Issue Intake",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Tasks & skills",
+          "ariaLabel": null,
+          "disabled": true
+        },
+        {
+          "text": "",
+          "ariaLabel": "Attach files",
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Propose change",
+          "ariaLabel": "Propose plan change",
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "file": "05-issue-plan-evidence-passed.png",
+      "viewport": "1440x900",
+      "theme": "light",
+      "clickPath": [
+        "Run evidence check"
+      ],
+      "actionLabels": [
+        {
+          "text": "Conversation",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Live progress",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Run & queues",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Overnight",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugin manager",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Feature launcher",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Ecosystem fit",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Web vs terminal",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Architecture",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Dark",
+          "ariaLabel": "Switch color theme",
+          "disabled": false
+        },
+        {
+          "text": "Notes",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Reset demo",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Next stage",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Pause / resume",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Reset",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugins",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Automation tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL 2",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Search refactor ATL-042 · implementing · 2/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Pagination fix ATL-045 · running · 1/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Verification refactor ATL-043 · review",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Accessibility review ATL-046 · ready",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Update test suite ATL-035 · backlog",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "GitHub Actions run #8812 · CI is failing on main",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Capture session learning",
+          "ariaLabel": "Capture session learning",
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "More session actions",
+          "disabled": false
+        },
+        {
+          "text": "✓Evidence",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "2 Tasks & skills",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "3 Review",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Back to Issue Intake",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Back",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Confirm tasks & skills",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Attach files",
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Propose change",
+          "ariaLabel": "Propose plan change",
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "file": "06-issue-plan-tasks-skills.png",
+      "viewport": "1440x900",
+      "theme": "light",
+      "clickPath": [
+        "Evidence passed",
+        "Tasks & skills"
+      ],
+      "actionLabels": [
+        {
+          "text": "Conversation",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Live progress",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Run & queues",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Overnight",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugin manager",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Feature launcher",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Ecosystem fit",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Web vs terminal",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Architecture",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Dark",
+          "ariaLabel": "Switch color theme",
+          "disabled": false
+        },
+        {
+          "text": "Notes",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Reset demo",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Next stage",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Pause / resume",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Reset",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugins",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Automation tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL 2",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Search refactor ATL-042 · implementing · 2/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Pagination fix ATL-045 · running · 1/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Verification refactor ATL-043 · review",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Accessibility review ATL-046 · ready",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Update test suite ATL-035 · backlog",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "GitHub Actions run #8812 · CI is failing on main",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Capture session learning",
+          "ariaLabel": "Capture session learning",
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "More session actions",
+          "disabled": false
+        },
+        {
+          "text": "✓Evidence",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "2 Tasks & skills",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "3 Review",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Back to Issue Intake",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Back",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Confirm tasks & skills",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "Attach files",
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Propose change",
+          "ariaLabel": "Propose plan change",
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "file": "07-issue-plan-review-footer.png",
+      "viewport": "1440x900",
+      "theme": "light",
+      "clickPath": [
+        "Tasks & skills",
+        "Review"
+      ],
+      "actionLabels": [
+        {
+          "text": "Conversation",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Live progress",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Run & queues",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Overnight",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugin manager",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Feature launcher",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Ecosystem fit",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Web vs terminal",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Architecture",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Dark",
+          "ariaLabel": "Switch color theme",
+          "disabled": false
+        },
+        {
+          "text": "Notes",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Reset demo",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Next stage",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Pause / resume",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Reset",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Plugins",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Automation tasks",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL 2",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "New Session",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Search refactor ATL-042 · implementing · 2/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Pagination fix ATL-045 · running · 1/5",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Verification refactor ATL-043 · review",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Accessibility review ATL-046 · ready",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Update test suite ATL-035 · backlog",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "GitHub Actions run #8812 · CI is failing on main",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "More",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Capture session learning",
+          "ariaLabel": "Capture session learning",
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "",
+          "ariaLabel": "More session actions",
+          "disabled": false
+        },
+        {
+          "text": "✓Evidence",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "✓Tasks & skills",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "3 Review",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Back to Issue Intake",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Back",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Approve plan → create 2 tasks",
+          "ariaLabel": null,
+          "disabled": true
+        },
+        {
+          "text": "",
+          "ariaLabel": "Attach files",
+          "disabled": false
+        },
+        {
+          "text": "◇ ATL",
+          "ariaLabel": null,
+          "disabled": false
+        },
+        {
+          "text": "Propose change",
+          "ariaLabel": "Propose plan change",
+          "disabled": false
+        }
+      ]
+    }
+  ],
+  "browserErrors": []
+}
