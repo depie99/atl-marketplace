@@ -145,9 +145,7 @@ export function builtinAuthStatus(name, { env = process.env } = {}) {
   const login = BUILTIN_LOGIN[clean];
   const signedOut = { signedIn: false, method: null, detail: login ? `not signed in — run ${login.loginCommand} to connect` : "not signed in" };
   const home = userHome(env);
-  // Codex can be pointed at its own home, so a container with only CODEX_HOME
-  // set must still report its sign-in instead of "signed out".
-  if (!home && !(clean === "codex" && String(env.CODEX_HOME || "").trim())) return signedOut;
+  if (!home) return signedOut;
   try {
     if (clean === "codex") {
       const auth = JSON.parse(fs.readFileSync(path.join(env.CODEX_HOME || path.join(home, ".codex"), "auth.json"), "utf8"));

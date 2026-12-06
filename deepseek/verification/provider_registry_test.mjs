@@ -21,12 +21,7 @@ for (const glmId of ["zai", "bigmodel"]) {
 }
 const userRegistry = { version: 2, providers: {} };
 const providerBin = fs.mkdtempSync(path.join(os.tmpdir(), "atl-provider-bin-"));
-// Windows resolves the .cmd shims; POSIX needs the extensionless entry. Create
-// both so the readiness assertion is not host-dependent.
-for (const name of ["claude", "codex"]) {
-  fs.writeFileSync(path.join(providerBin, `${name}.cmd`), "@echo off\n", "utf8");
-  fs.writeFileSync(path.join(providerBin, name), "#!/bin/sh\n", { encoding: "utf8", mode: 0o755 });
-}
+for (const name of ["claude", "codex"]) fs.writeFileSync(path.join(providerBin, `${name}.cmd`), "@echo off\n", "utf8");
 const providerEnv = { ...process.env, PATH: `${providerBin}${path.delimiter}${process.env.PATH || ""}` };
 upsertProvider(userRegistry, "zai-main", {
   label: "My GLM",

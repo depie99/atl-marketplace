@@ -120,17 +120,11 @@ export function registryPath() {
 export function loadUserProviders() {
   const file = registryPath();
   if (process.platform !== "win32") {
-    // Tighten a looser registry when the OS lets us. A read-only or foreign-owned
-    // file must still be readable: failing to chmod is not a reason to break
-    // every provider surface, so only a real stat failure other than ENOENT is
-    // reported.
     try {
       const mode = fs.statSync(file).mode & 0o777;
-      if ((mode & 0o077) !== 0) {
-        try { fs.chmodSync(file, 0o600); } catch { /* best effort on read-only mounts */ }
-      }
+      if ((mode & 0o077) !== 0) fs.chmodSync(file, 0o600);
     } catch (error) {
-      if (error.code !== "ENOENT") throw new Error(`Could not read provider registry permissions: ${error.message}`);
+      if (error.code !== "ENOENT") throw new Error(`Could not secure provider registry permissions: ${error.message}`);
     }
   }
   try {
@@ -410,19 +404,13 @@ export function validateProviderEntry(entry, { env = process.env, platform = pro
   else {
     if (!entry.base_url) problems.push(`no base URL stored — set it with 'atl provider add ${entry.id} --base-url ...' or the TUI p screen`);
     if (!entry.api_key) problems.push(`no API key stored — set it with 'atl provider key ${entry.id} --key-env VAR' or the TUI p screen`);
-    // Credentials in a URL leak through every surface that echoes base_url
-    // (the providers API, mismatch messages, logs). Reject them for every
-    // worker, not only the HTTP one.
-    try {
-      const endpoint = new URL(entry.base_url);
-      if (endpoint.username || endpoint.password) problems.push("base URL must not contain credentials");
-    } catch { /* an unparseable URL is reported by the worker-specific checks */ }
     if (!["claude", "codex", "openai-http"].includes(String(entry.worker || ""))) {
       problems.push(`worker "${entry.worker}" is not claude, codex, or openai-http`);
     } else if (entry.worker === "openai-http") {
       try {
         const endpoint = new URL(entry.base_url);
         const loopback = ["localhost", "127.0.0.1", "::1"].includes(endpoint.hostname.replace(/^\[|\]$/g, "").toLowerCase());
+        if (endpoint.username || endpoint.password) problems.push("base URL must not contain credentials");
         if (endpoint.protocol !== "https:" && !(endpoint.protocol === "http:" && loopback)) problems.push("openai-http requires HTTPS, or HTTP on localhost/loopback");
         if (endpoint.search || endpoint.hash) problems.push("base URL must not contain a query or fragment");
       } catch { problems.push("base URL must be a valid HTTP(S) URL"); }

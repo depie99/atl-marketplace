@@ -158,10 +158,7 @@ export function createControlPlaneSnapshot(root, { queueId = null, notificationL
   const activeQueueId = queueId || queueBook.active_queue;
   const queues = queueList(root, { includeArchived: false });
   const notifications = listNotifications(root, { limit: notificationLimit });
-  // A corrupt usage file must not blank the whole snapshot: quota just becomes
-  // unknown, exactly as quotaStatus already degrades.
-  let usage = { snapshots: [] };
-  try { usage = loadUsage(root); } catch { usage = { snapshots: [] }; }
+  const usage = loadUsage(root);
   const brief = latestBriefRecord(root);
   const resourceConfig=readManagerConfig(root);
   const resourceProfile=providerProfile(resourceConfig);
