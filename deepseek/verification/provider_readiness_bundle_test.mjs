@@ -58,10 +58,12 @@ try {
   };
   try {
     assert.deepEqual(validateProviderEntry(localRelay, { env: { PATH: "" }, platform: "linux" }), [], "a loopback relay is ready without any local CLI");
-    const planned = await invokePlanningProvider(projectRoot, localRelay, { request: { prompt: "plan this" } });
+    const relayLog = path.join(projectRoot, ".trust", "manager", "plan-studio", "relay", "provider.log");
+    const planned = await invokePlanningProvider(projectRoot, localRelay, { request: { prompt: "plan this" }, logPath: relayLog });
     assert.equal(planned.code, 0);
     assert.equal(planned.text, "planned for relay-model");
     assert.equal(relayPath, "/v1/chat/completions", "the relay must receive the chat-completions path it advertises");
+    assert.match(fs.readFileSync(relayLog, "utf8"), /\[response\] planned for relay-model/, "an HTTP planning call leaves the same audit transcript as a spawned worker");
   } finally {
     await new Promise(resolve => relayServer.close(resolve));
   }
@@ -92,6 +94,12 @@ try {
   const status = builtinAuthStatus("codex", { env: { CODEX_HOME: codexHome, HOME: path.join(scratch, "no-home"), USERPROFILE: path.join(scratch, "no-home") } });
   assert.equal(status.signedIn, true, "CODEX_HOME must apply to the auth probe as it does to config/models");
   assert.equal(status.method, "chatgpt");
+  const codexOnly = builtinAuthStatus("codex", { env: { CODEX_HOME: codexHome } });
+  assert.equal(codexOnly.signedIn, true, "CODEX_HOME alone (no HOME/USERPROFILE) must still probe the Codex sign-in");
+
+  // 5b. Credentials in the URL are refused for every worker, not only HTTP.
+  const claudeWithUserinfo = validateProviderEntry({ id: "leaky", worker: "claude", protocol: "anthropic", base_url: "https://user:token@api.example.com/anthropic", api_key: "k", model: "m" }, { env: { PATH: "" }, platform: "linux" });
+  assert.ok(claudeWithUserinfo.some(problem => /must not contain credentials/.test(problem)), "a base URL with userinfo must be refused for CLI workers too");
 
   // 6. `--key` is refused before any key is read, so no secret reaches argv.
   let refused = null;

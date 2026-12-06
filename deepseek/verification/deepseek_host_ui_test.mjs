@@ -11,6 +11,8 @@ import { applyHostIntegrations, optionalService, resolveProject, withHostJob, sh
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "atl-dsh-host-"));
+// Keep the legacy ~/.atl/workspace.json fallback out of the assertions.
+process.env.ATL_HOME = path.join(scratch, "home");
 const project = path.join(scratch, "app");
 fs.mkdirSync(project, { recursive: true });
 
@@ -52,7 +54,6 @@ try {
   assert.equal(report.actionCards, true, 'owner action cards must be detected');
   assert.equal(report.directoryPicker, true, 'directory picker availability is reported honestly');
   assert.equal(report.approval, true, 'approval capability is reported honestly');
-  assert.equal(report.actionCards, true, 'action-card capability is reported honestly');
   const client = fs.readFileSync(path.join(repo, 'plugins/deepseek-client.mjs'), 'utf8');
   assert.match(client, /sidebarRightTabs\.register/);
   // The marketplace bundle carries the dock fork tracked by
@@ -77,6 +78,20 @@ try {
   await approveTask(full.ctx, host, "T-001", "ship it");
   const approveCall = host.calls.find((call) => call.name === "atl_command" && call.args.args[0] === "approve");
   assert.deepEqual(approveCall.args.args, ["approve", "T-001", "--note", "ship it"], "approve must map to the console command with its note");
+
+  // 2b. The owner gate is fail-closed: a dismissed dialog, a timeout (undefined)
+  //     or an unrecognised decision shape must never record an approval.
+  for (const decision of [undefined, null, false, 0, "", "deny", "dismissed", "reject", "cancel", { approved: false }, { allowed: 0 }, { decision: "denied" }]) {
+    const deniedHost = spyHost();
+    const denied = await approveTask({ ...full.ctx, approval: { request: async () => decision } }, deniedHost, "T-002");
+    assert.match(denied, /Denied; approval was not recorded/, `decision ${JSON.stringify(decision)} must deny`);
+    assert.equal(deniedHost.calls.length, 0, `decision ${JSON.stringify(decision)} must not run the approve command`);
+  }
+  for (const decision of [true, "allow", "allowed-once", "approved", "accept", { approved: true }, { allowed: true }, { decision: "allow" }]) {
+    const allowedHost = spyHost();
+    await approveTask({ ...full.ctx, approval: { request: async () => decision } }, allowedHost, "T-003");
+    assert.ok(allowedHost.calls.some(call => call.name === "atl_command" && call.args.args[0] === "approve"), `decision ${JSON.stringify(decision)} must approve`);
+  }
 
   // 3. The bare slash-command surface (no args object) still parses the task id.
   const approve = full.registered.commands.find((definition) => definition.name === "atl-approve");
@@ -108,6 +123,7 @@ try {
   // 5. The host registry is the only project source.
   await assert.rejects(() => resolveProject({}), /No ATL project is active/);
   assert.equal(await resolveProject({ workspaceRegistry: { list: async () => [{ path: project }] } }), path.resolve(project));
+  assert.equal(await resolveProject({ workspaceRegistry: { active: async () => project } }), path.resolve(project), "an active-workspace getter must win over the first registry row");
 
   // 6. withHostJob uses dsh-jobs when present and runs directly otherwise.
   let jobTitle = null;
