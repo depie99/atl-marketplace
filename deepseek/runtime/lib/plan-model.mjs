@@ -6,6 +6,8 @@
 // environment at spawn time only and the raw prompt/response transcript lands
 // in the draft's provider.log for audit.
 
+import fs from "node:fs";
+import path from "node:path";
 import { runInvocation, workerEnvPolicy } from "./worker.mjs";
 import { credentialContext } from "./userProviders.mjs";
 import { discoverProvider } from './providers.mjs';
@@ -80,7 +82,11 @@ export function openAiChatEndpoint(baseUrl) {
   return endpoint;
 }
 
-async function invokeOpenAiHttp(entry, request, timeoutMs) {
+async function invokeOpenAiHttp(entry, request, timeoutMs, logPath = null) {
+  const writeLog = (lines) => {
+    if (!logPath) return;
+    try { fs.mkdirSync(path.dirname(logPath), { recursive: true }); fs.writeFileSync(logPath, `${lines.join("\n")}\n`); } catch { /* the draft view degrades without the transcript */ }
+  };
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(new Error("provider request timed out")), timeoutMs);
   timeout.unref?.();
@@ -115,8 +121,10 @@ async function invokeOpenAiHttp(entry, request, timeoutMs) {
     const content = payload?.choices?.[0]?.message?.content;
     const output = typeof content === "string" ? content : Array.isArray(content) ? content.filter(item => item?.type === "text" && typeof item.text === "string").map(item => item.text).join("") : "";
     if (!output.trim()) throw new Error("OpenAI-compatible provider returned no message content");
+    writeLog([`[provider] ${entry.id} model=${entry.model}`, `[request] ${planningPrompt(request)}`, `[response] ${output}`]);
     return { code: 0, text: output, timedOut: false, provider: entry.id, model: entry.model };
   } catch (error) {
+    writeLog([`[provider] ${entry.id} model=${entry.model}`, `[request] ${planningPrompt(request)}`, `[error] ${error.message}`]);
     if (controller.signal.aborted) throw new Error("OpenAI-compatible provider request timed out or was cancelled");
     throw new Error(error.message === "fetch failed" ? "OpenAI-compatible provider request failed" : error.message);
   } finally { clearTimeout(timeout); }
@@ -130,7 +138,7 @@ export async function invokePlanningProvider(root, entry, { request, logPath, ti
   // Planning is always advisory and must never inherit a worker's default
   // write/execute permissions. Keep all planning roles under the same fence;
   // review and triage are not the only paths that accept untrusted prompts.
-  if (entry.worker === "openai-http") return invokeOpenAiHttp(entry, request, timeoutMs);
+  if (entry.worker === "openai-http") return invokeOpenAiHttp(entry, request, timeoutMs, logPath);
   let invocation = credentials.worker === "claude"
     ? { command: executable("claude"), args: ["-p", "--output-format", "text", "--permission-mode", "plan"], cwd: root }
     : { command: executable("codex"), args: ["exec", ...executionPermissionArgs("codex", "read-only"), "--ephemeral", "--skip-git-repo-check", "-"], cwd: root };
