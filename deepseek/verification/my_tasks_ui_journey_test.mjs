@@ -75,7 +75,7 @@ try {
   await page.goto(running.url, { waitUntil: "domcontentloaded" });
 
   const errors = []; page.on('pageerror', error => errors.push(error.message));
-  await page.click('[data-page="mytasks"]');
+  await page.goto(new URL("?page=mytasks", page.url()).href);
   await page.waitForSelector('.mtr-status-group');
   assert.equal(await page.locator('[data-mtr-group]').count(), 3, 'three state groups');
   assert.equal(await page.locator('[data-mtr-group="complete"]').getAttribute('open'), null, 'Done starts collapsed');
@@ -159,7 +159,7 @@ try {
   });
   const page2 = await browser.newPage({ viewport: { width: 820, height: 900 } }); // narrow: mobile-ish
   await page2.goto(emptyServer.url, { waitUntil: "domcontentloaded" });
-  await page2.click('[data-page="mytasks"]');
+  await page2.goto(new URL("?page=mytasks", page2.url()).href);
   await page2.waitForSelector('.mtr-empty', { timeout: 20000 });
   await page2.click('[data-action="mt-settings"]');
   await page2.waitForSelector('.dialog [data-mt-setup]', { timeout: 15000 });
@@ -177,10 +177,14 @@ try {
     const wipeRoot = fs.mkdtempSync(path.join(os.tmpdir(), "atl-mytasks-ui-wipe-"));
     fs.mkdirSync(path.join(wipeRoot, "config"), { recursive: true });
     fs.writeFileSync(path.join(wipeRoot, "config", "manager.json"), JSON.stringify({ version: 1, intake: { azure: { org_url: base, project: "Alpha", token_env: "AZDO_PAT" } } }));
+    let authRejected = false;
     saveState(wipeRoot, emptyState());
     const wipeServer = await startControlPlaneServer(wipeRoot, {
       myTasksFetch: async (url) => {
-        if (url.endsWith("/_apis/ConnectionData")) return { data: { authenticatedUser: ME }, headers: {}, status: 200 };
+        if (url.endsWith("/_apis/ConnectionData")) {
+          if (authRejected) { const error = new Error("HTTP 401 Unauthorized"); error.status = 401; throw error; }
+          return { data: { authenticatedUser: ME }, headers: {}, status: 200 };
+        }
         if (url.includes("/_apis/projects")) { const error = new Error("HTTP 500 project list outage"); error.status = 500; throw error; }
         throw new Error(`unexpected call ${url}`);
       },
@@ -190,11 +194,19 @@ try {
       await (await fetch(new URL("/api/my-tasks/settings", wipeServer.url), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled: false, interval_minutes: 30, projects: ["Alpha", "Beta"] }) })).json();
       const page3 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page3.goto(wipeServer.url, { waitUntil: "domcontentloaded" });
-      await page3.click('[data-page="mytasks"]');
+      await page3.goto(new URL("?page=mytasks", page3.url()).href);
       await page3.click('[data-action="mt-settings"]');
       await page3.waitForSelector('.dialog [data-mt-setup]', { timeout: 15000 });
       await page3.waitForSelector('.dialog:has-text("Could not list projects")', { timeout: 15000 });
       assert.equal(await page3.locator('.dialog [data-mt-project]').count(), 0, "no checkboxes when the project list failed to load");
+      authRejected = true;
+      await page3.click('[data-action="mt-projects"]');
+      await page3.waitForSelector('.dialog:has-text("Reconnect with a PAT")', { timeout: 15000 });
+      assert.equal(await page3.locator('.dialog [data-action^="mt-reconnect:"]').count(), 1, "auth failure offers one direct reconnect action");
+      await page3.click('.dialog [data-action^="mt-reconnect:"]');
+      await page3.waitForSelector('.dialog #sourceConnectionPat', { timeout: 15000 });
+      assert.match(await page3.locator('.dialog').innerText(), /Personal access token/, "reconnect opens the saved Azure credential editor");
+      await page3.click('.dialog [data-action="close"]');
       await page3.click('[data-action="mt-save"]');
       await page3.waitForFunction(() => !document.querySelector(".dialog"), { timeout: 15000 });
       const after = await wipeGet("/api/my-tasks/settings");
@@ -228,13 +240,13 @@ try {
     try {
       const page4 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page4.goto(authServer.url, { waitUntil: "domcontentloaded" });
-      await page4.click('[data-page="mytasks"]');
+      await page4.goto(new URL("?page=mytasks", page4.url()).href);
       await page4.waitForSelector('.mtr-status-group, .mtr-empty', { timeout: 20000 });
       await page4.click('[data-action="mt-settings"]');
       await page4.waitForSelector('.dialog:has-text("Could not list projects")', { timeout: 15000 });
       assert.equal(await page4.locator('.dialog [data-action^="mt-reconnect:"]').count(), 1, "auth failure offers Re-authenticate exactly once");
       assert.equal(await page4.locator('.dialog [data-action="mt-projects"]').count(), 1, "Retry is still offered");
-      assert.match(await page4.locator('.dialog').innerText(), /Re-authenticate with a PAT/);
+      assert.match(await page4.locator('.dialog').innerText(), /Reconnect with a PAT/);
       await page4.click('.dialog [data-action^="mt-reconnect:"]');
       await page4.waitForSelector('.dialog #sourceConnectionPat', { timeout: 15000 });
       await page4.fill('#sourceConnectionPat', 'fresh-pat-value');

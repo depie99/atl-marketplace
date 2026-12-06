@@ -8,6 +8,7 @@ import { createAssistant, assistantContext, assistantGuidance, assistantWorkspac
 import { emptyState, saveState, loadState } from "../runtime/lib/state.mjs";
 import { inspectHandoffChain } from "../runtime/lib/handoffs.mjs";
 import { startControlPlaneServer } from "../runtime/lib/control-plane-server.mjs";
+import { ownerJson } from "./helpers/owner-http.mjs";
 import { readRunLock } from "../runtime/lib/launch.mjs";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "atl-assistant-"));
@@ -23,6 +24,10 @@ try {
   const proposal = inspectHandoffChain(root, state.tasks["T-002"], state.tasks);
   assert.equal(proposal.ready, false); assert.equal(proposal.items[0].handoff, "legacy");
   assert.match(proposal.items[0].reason, /revalidation/);
+  assert.equal(proposal.actions[0].task, "T-001");
+  assert.match(proposal.actions[0].reason, /revalidation/);
+  assert.ok(proposal.actions[0].next_actions.some((action) => action.kind === "revalidate-handoff"));
+  assert.doesNotMatch(JSON.stringify(proposal.actions), /Review each unavailable handoff/);
   assert.equal(assistantContext(root, "T-002").dependencies[0].id, "T-001");
   assert.equal(assistantContext(root, "T-002").handoffs[0].handoff, "legacy");
   assert.throws(() => assistantContext(root, "../secret"), /Invalid/);
@@ -77,7 +82,7 @@ try {
     assert.equal(diagnosis.recovery.task_id, "T-002");
     assert.equal(diagnosis.recovery.retry_ready, false);
     assert.equal(diagnosis.guidance.kind, "budget", "guidance reflects the latest persisted task budget");
-    const recovery = await fetch(`${running.url}api/task-recovery?taskId=T-002`).then((response) => response.json());
+    const recovery = await ownerJson(`${running.url}api/task-recovery?taskId=T-002`);
     assert.equal(recovery.proposal.items[0].handoff, "legacy");
     const response = await fetch(`${running.url}api/assistant`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "send", scope: "T-002", provider: "codex", model: "model-1", message: "Diagnose this task" }) });
     const pending = await response.json();

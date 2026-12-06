@@ -65,6 +65,7 @@ import { createWorkerCredential, validateWorkerCredential } from "./lib/session-
 import { acquireLease, leaseAllows, releaseLease, reconcileLeases } from "./lib/leases.mjs";
 import { createBackup, listBackups, restoreBackup } from "./lib/backup.mjs";
 import { repairContract } from "./lib/queue-recovery.mjs";
+import { setVerificationPolicy, setVerifier, testEvidence, verificationPolicy } from "./lib/test-evidence.mjs";
 import { snapshot as contentSnapshot } from "./lib/handoffs.mjs";
 
 // Resolve the owning ATL project from nested folders and managed workspaces.
@@ -198,6 +199,12 @@ async function waitUntilDaemonEnds(root) {
 // lingering forever.
 function runOwnerLifecycle(root, running) {
   process.once("exit", () => releaseOwnerRecord(root));
+  if (process.env.ATL_DAEMON_CHILD === "1") {
+    process.on("unhandledRejection", reason => {
+      const name = reason instanceof Error ? reason.name : typeof reason;
+      process.stderr.write(`[ATL daemon] unhandled background rejection (${String(name).slice(0, 80)}); daemon remains available\n`);
+    });
+  }
   const beat = setInterval(() => beatOwnerRecord(root), 30000);
   beat.unref?.();
   if (process.env.ATL_DAEMON_CHILD !== "1") return;
@@ -231,6 +238,7 @@ const flags = { set: {}, check: [], pass: [], fail: [], note: [], review: [] };
 const pos = [];
 for (let i = 1; i < argv.length; i++) {
   const a = argv[i];
+  if (a === "--") { pos.push(...argv.slice(i + 1)); break; }
   const eat = (name) => {
     if (a === `--${name}`) {
       const next = argv[i + 1];
@@ -239,7 +247,9 @@ for (let i = 1; i < argv.length; i++) {
     }
     return false;
   };
-  if (eat("capture") || eat("file") || eat("cursor") || eat("actor") || eat("to") || eat("source") || eat("reason") || eat("priority") || eat("risk") || eat("wake-in") || eat("save") || eat("checkpoint") || eat("task") || eat("n") || eat("title") || eat("label") || eat("caption") || eat("smart") || eat("worker") || eat("provider") || eat("model") || eat("role") || eat("auth") || eat("mode") || eat("max-minutes") || eat("max-sessions") || eat("max-tokens") || eat("confirm") || eat("dry-run") || eat("base-url") || eat("key") || eat("key-env") || eat("template") || eat("repo") || eat("remove") || eat("thread") || eat("port") || eat("host") || eat("symbol") || eat("symbol-id") || eat("limit") || eat("query") || eat("subject") || eat("max-claims") || eat("url") || eat("project") || eat("iteration") || eat("token-env") || eat("name") || eat("token")) continue;
+  if (a.startsWith("--key=")) { flags.key = true; continue; }
+  if (a.startsWith("--ttl=")) { flags.ttl = a.slice("--ttl=".length); continue; }
+  if (eat("capture") || eat("file") || eat("cursor") || eat("ttl") || eat("actor") || eat("to") || eat("source") || eat("reason") || eat("priority") || eat("status") || eat("objective") || eat("protocol") || eat("wire") || eat("roster") || eat("thinking") || eat("thinking-level") || eat("risk") || eat("wake-in") || eat("save") || eat("checkpoint") || eat("task") || eat("n") || eat("title") || eat("label") || eat("caption") || eat("smart") || eat("worker") || eat("provider") || eat("model") || eat("role") || eat("auth") || eat("mode") || eat("max-minutes") || eat("max-sessions") || eat("max-tokens") || eat("confirm") || eat("dry-run") || eat("base-url") || eat("key") || eat("key-env") || eat("template") || eat("repo") || eat("remove") || eat("thread") || eat("port") || eat("host") || eat("symbol") || eat("symbol-id") || eat("limit") || eat("query") || eat("subject") || eat("max-claims") || eat("url") || eat("project") || eat("iteration") || eat("token-env") || eat("name") || eat("token")) continue;
   if (a === "--set") {
     const kv = String(argv[++i]);
     const m = kv.match(/^([\w.]+)=(.*)$/s);
@@ -266,6 +276,13 @@ for (let i = 1; i < argv.length; i++) {
   if (a === "--json") { flags.json = true; continue; }
   if (a === "--expand") { flags.expand = true; continue; }
   if (a === "--mermaid") { flags.mermaid = true; continue; }
+  if (a.startsWith("--")) {
+    const [option] = a.split("=", 1);
+    const hasValue = !a.includes("=") && argv[i + 1] !== undefined && !argv[i + 1].startsWith("--");
+    process.stderr.write(`Warning: unrecognized option ${option} ignored${hasValue ? " along with its following value" : ""}.\n`);
+    if (hasValue) i++;
+    continue;
+  }
   pos.push(a);
 }
 
@@ -305,6 +322,9 @@ Intake (pulls new work in)
 
 Role actions (every one takes --actor pip|rowan|sage|beacon|mira|manager)
   revision <id>                print the workspace content revision
+  verifier <id> "<check>" <type> verification/<script>.mjs
+  verification-policy <project|id> <block|allow|inherit>
+  test-evidence <id>           report verification attempts and revision freshness
   observe <id> <packet.json>    record complete revision-bound observation evidence
   contract-repair <id> <file>  apply one supervisor-requested Pip contract revision
   update <id> [--set k=v]... [--check "..."]... [--objective "..."]
@@ -320,8 +340,9 @@ Role actions (every one takes --actor pip|rowan|sage|beacon|mira|manager)
   escalate <id> --reason "..." --actor <role>
 
 Owner gates (the human's levers, no incantations)
-  why [task-id]                 the full "why" behind every active task — complete
-                                blocker text, never truncated, plus the exact fix command
+  why [task-id]                 full blocker reason, what happened, every recorded
+                                next action, exact command/route, log and session ids,
+                                plus per-handoff reasons and fixes; never truncated
   approve <task-id> [--note "..."]
                                 the owner gate in one word: records your approval as
                                 durable evidence, clears an approval blocker, and
@@ -388,8 +409,7 @@ Control room (spec 014 — compose/import/review/queue/preview/launch)
                                  add --pause-after-bot to stop after each completed provider session
   providers                     providers, keys (masked), and per-role mapping
   provider templates            pre-filled endpoint presets (zai, bigmodel, custom)
-  provider add <id> [--template t] [--worker claude|codex|openai-http] [--protocol openai|anthropic|custom]
-                [--wire responses|chat-completions|anthropic] [--base-url url]
+  provider add <id> [--template t] [--worker claude|codex|openai-http] [--protocol openai|anthropic|custom] [--wire responses|chat-completions|anthropic] [--base-url url]
                 [--key-env VAR] [--model model] [--thinking-level level]
                                 store an API provider once per machine in ~/.atl/providers.json
                                 (key is prompted without echo; Ctrl+R shows/hides)
@@ -671,6 +691,12 @@ async function runWorkerLoop(taskId, { overnight }) {
   const finalTask = finalState.tasks[taskId];
   console.log(`\nRun stopped after ${budget.sessions} session(s): ${taskId} is ${finalTask?.status || "unknown"}.`);
   console.log(`Reason: ${outcome.reason}.`);
+  if (!opts.dryRun && finalTask) {
+    const evidence = outcome.evidence?.checks ? outcome.evidence : testEvidence(finalTask);
+    console.log(`Test Evidence: ${evidence.verified ? "verified" : "unverified"}`);
+    for (const check of evidence.checks) console.log(`  ${check.status}: ${check.expected}`);
+    console.log(`Evidence details: atl test-evidence ${taskId}`);
+  }
   console.log("Next: atl wake && atl brief --save && atl show " + taskId);
 }
 
@@ -744,7 +770,13 @@ async function runQueueLoop({ overnight }) {
   saveBrief(ROOT, renderBrief(after));
   say("runner", "queue run finished — morning brief saved.");
   console.log(`\nQueue run finished after ${budget.sessions} session(s). Results:`);
-  for (const r of results) console.log(`  ${String(r.id).padEnd(6)} ${String(r.status).padEnd(12)} ${r.reason}`);
+  for (const result of results) {
+    console.log(`  ${String(result.id).padEnd(6)} ${String(result.status).padEnd(12)} ${result.reason}`);
+    const task = after.tasks[result.id];
+    if (!task) continue;
+    const evidence = testEvidence(task, task.verification_revision, ROOT);
+    console.log(`    Test Evidence: ${evidence.verified ? "verified" : "unverified"} (atl test-evidence ${task.id})`);
+  }
   console.log("\nMorning report: atl brief   ·   transcript: atl feed --roster   ·   per task: atl show <id>");
 }
 
@@ -786,6 +818,13 @@ function printProviders(cfg) {
   const profile = providerProfile(cfg);
   const registry = profile.userProviders || {};
   const registryIds = Object.keys(registry);
+  if (flags.json) {
+    // Machine-readable view for plugin/automation callers: ids with their
+    // worker, endpoint and readiness problems (never the key material), plus
+    // the project's selected provider for binding UIs.
+    console.log(JSON.stringify({ selected: profile.use || profile.defaultWorker || null, providers: registryIds.map((id) => { const entry = registry[id]; return { id, worker: entry.worker, base_url: entry.base_url || "", model: entry.model || "", ready: validateProviderEntry(entry).length === 0 }; }) }, null, 2));
+    return;
+  }
   console.log("Your providers (~/.atl/providers.json — API keys stored outside every repo):");
   if (!registryIds.length) {
     console.log("  (none yet — add one: atl provider add zai --model glm-4.6, then enter the key at the hidden prompt)");
@@ -1114,12 +1153,16 @@ async function promptSecret(prompt) {
       if (finished) return;
       finished = true;
       input.removeListener("keypress", onKey);
+      input.removeListener("end", onEof);
+      input.removeListener("close", onEof);
       try { input.setRawMode(false); } catch { /* stdin may already be closed */ }
       input.pause();
       process.stdout.write("\r\x1b[2K\n");
     };
+    const onEof = () => { cleanup(); reject(new StateError("Credential entry ended because stdin closed.")); };
     const onKey = (text, key = {}) => {
       if (key.ctrl && key.name === "c") { cleanup(); reject(new StateError("Credential entry cancelled.")); return; }
+      if (key.ctrl && key.name === "d") { onEof(); return; }
       if (key.ctrl && key.name === "r") { revealed = !revealed; draw(); return; }
       if (key.name === "return" || key.name === "enter") { cleanup(); resolve(value); return; }
       if (key.name === "backspace" || key.name === "delete") { value = [...value].slice(0, -1).join(""); draw(); return; }
@@ -1127,6 +1170,8 @@ async function promptSecret(prompt) {
     };
     process.stdout.write(`${prompt} (hidden; Ctrl+R shows/hides): `);
     input.on("keypress", onKey);
+    input.once("end", onEof);
+    input.once("close", onEof);
     input.setRawMode(true);
     input.resume();
   });
@@ -1365,9 +1410,10 @@ async function dispatch() {
       } else if (sub === "templates") {
         console.log("Provider templates (pre-filled base URLs; the model id comes from your plan):");
         for (const t of PROVIDER_TEMPLATES) {
-          console.log(`  ${t.id.padEnd(10)} ${t.label}`);
-          console.log(`             claude → ${t.baseUrl.claude || "(you supply the endpoint)"}`);
-          console.log(`             codex  → ${t.baseUrl.codex || "(you supply the endpoint)"}`);
+          console.log(`  ${t.id.padEnd(10)} ${t.label} (default: ${t.worker}${t.wire ? `, wire: ${t.wire}` : ""})`);
+          console.log(`             claude      → ${t.baseUrl.claude || "(you supply the endpoint)"}`);
+          console.log(`             codex       → ${t.baseUrl.codex || "(you supply the endpoint)"}`);
+          console.log(`             openai-http → ${t.baseUrl["openai-http"] || "(you supply the endpoint)"}`);
         }
         console.log("\nUse one: atl provider add zai --model glm-5.3 --thinking-level medium   (key is prompted without echo)");
       } else if (sub === "add") {
@@ -1377,7 +1423,6 @@ async function dispatch() {
         const worker = String(flags.worker || template.worker || "claude").toLowerCase();
         if (!["claude", "codex", "openai-http"].includes(worker)) throw new StateError("--worker must be claude, codex, or openai-http");
         const base = flags["base-url"] || template.baseUrl[worker] || "";
-        // Secrets never travel in argv: command lines are visible to process lists.
         if (flags.key !== undefined) throw new StateError("--key is not accepted because command arguments may be visible in process lists. Use --key-env VAR or the hidden prompt.");
         const key = flags["key-env"]
             ? (process.env[String(flags["key-env"])] || "").trim()
@@ -1555,6 +1600,27 @@ async function dispatch() {
       return;
     }
 
+    case "test-evidence": {
+      const { task } = need(pos[0]);
+      const revision = task.workspace ? contentSnapshot(ROOT, task.workspace, { storeBlobs: false }).revision : null;
+      console.log(JSON.stringify({ ...testEvidence(task, revision, ROOT), effective_policy: verificationPolicy(loadState(ROOT), task) }, null, 2));
+      return;
+    }
+    case "verification-policy": {
+      const state = loadState(ROOT);
+      const task = pos[0] === "project" ? null : need(pos[0]).task;
+      if (knownActor(task?.id) !== "manager") throw new StateError("Only the manager can set verification policy");
+      setVerificationPolicy(state, task ? state.tasks[task.id] : null, pos[1]);
+      saveState(ROOT, state);
+      return;
+    }
+    case "verifier": {
+      const { state, task } = need(pos[0]);
+      if (knownActor(task.id) !== "manager") throw new StateError("Only the manager can register executable verifiers");
+      setVerifier(task, pos[1], pos[2], pos.slice(3));
+      saveState(ROOT, state);
+      return;
+    }
     case "revision": {
       const { task } = need(pos[0]);
       console.log(contentSnapshot(ROOT, task.workspace).revision); return;
@@ -1569,6 +1635,9 @@ async function dispatch() {
       if (!["check", "review", "browser-journey"].includes(entry.kind)) throw new StateError("unsupported observation kind");
       if (entry.kind === "review" && !["sage", "manager"].includes(actor)) throw new StateError("Sage owns independent review");
       if (entry.kind === "browser-journey" && !["beacon", "manager"].includes(actor)) throw new StateError("Beacon owns integrated browser verification");
+      // Artifact identifiers are issued by the deterministic runner.
+      delete entry.output_id;
+      delete entry.screenshots;
       addEvidence(state, task.id, entry, actor); saveState(ROOT, state);
       console.log("observation recorded"); return;
     }
@@ -1587,6 +1656,12 @@ async function dispatch() {
       const to = pos[1];
       const from = task.status;
       const actor = knownActor(task.id);
+      if (to === "done" && task.workspace && task.verifiers?.length) {
+        task.verification_revision = contentSnapshot(ROOT, task.workspace, { storeBlobs: false }).revision;
+        if (task.run_verification_policy !== "allow" && !testEvidence(task, task.verification_revision, ROOT).verified) {
+          throw new StateError(`${task.id}: current verification evidence is required`);
+        }
+      }
       transition(state, task.id, to, { actor, note: flags.note?.[0] });
       narrateMove(task, from, to, actor, flags.note?.[0]);
       if (to === "triaged" && task.auto_route && task.assigned_worker) {
@@ -1651,9 +1726,9 @@ async function dispatch() {
         const role = actorOf();
         if (role === "manager") throw new StateError("the manager acts as the owner and needs no session credential");
         const { state, task } = need(taskId);
-        const ttlText = typeof flags.ttl === "string" && flags.ttl.trim() ? flags.ttl.trim() : "2h";
+        const ttlText = flags.ttl === undefined ? "2h" : typeof flags.ttl === "string" ? flags.ttl.trim() : "";
         const ttlMatch = ttlText.match(/^(\d+)(s|m|h|d)?$/i);
-        if (!ttlMatch) throw new StateError(`--ttl must look like 30m, 2h or 3600 (got "${ttlText}")`);
+        if (!ttlMatch) throw new StateError(`--ttl requires a duration such as 30m, 2h or 3600`);
         const unitSeconds = { s: 1, m: 60, h: 3600, d: 86400 }[(ttlMatch[2] || "s").toLowerCase()];
         const ttlSeconds = Number(ttlMatch[1]) * unitSeconds;
         if (ttlSeconds < 60 || ttlSeconds > 24 * 3600) throw new StateError("--ttl must be between 1 minute and 24 hours");
@@ -1732,6 +1807,8 @@ async function dispatch() {
         console.log(`${t.id} [${t.status}] (${t.priority}${t.risk === "risky" ? "/risky" : ""}) ${t.title}`);
         console.log(`  why: ${r.why}`);
         if (r.since) console.log(`  blocked ${r.since}${r.actor ? ` by ${r.actor}` : ""}`);
+        for (const line of r.diagnosis_lines || []) console.log(`  ${line}`);
+        for (const line of r.handoff_lines || []) console.log(`  ${line}`);
         if (r.fix) console.log(`  fix: ${r.fix}`);
         console.log("");
       }
@@ -1853,6 +1930,10 @@ async function dispatch() {
       }
       try {
         claimOwnerRecord(ROOT, { port: running.port, url: running.url, runtime: runtimeIdentity(path.dirname(path.dirname(assetRoot || fileURLToPath(import.meta.url)))) });
+        // Rotate the browser owner session only after this process won the
+        // daemon ownership claim; a losing concurrent starter must not revoke
+        // the winning panel's cookie or CSRF token.
+        running.server.rotateOwnerSession?.();
       } catch (error) {
         running.server.close();
         if (error?.statusCode === 409) {

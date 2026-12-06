@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { buildExecutionProjection } from "../runtime/lib/execution-projection.mjs";
 import { emptyState, saveState, loadState, logEvent, addEvidence } from "../runtime/lib/state.mjs";
+import { acquireLease, releaseLease } from "../runtime/lib/leases.mjs";
 import { recordExecution } from "../runtime/lib/execution-report.mjs";
 import { fixture } from "./fixtures/task-changes/project.mjs";
 import { startControlPlaneServer } from "../runtime/lib/control-plane-server.mjs";
@@ -22,6 +23,23 @@ saveState(root, state);
 
 // Unknown task stays honest.
 assert.equal(buildExecutionProjection(root, "T-NOPE").availability, "unknown_task");
+
+// A session appears once, and only its matching active lease can mark it running.
+{
+  const lease = acquireLease(root, { project: root, task: "T-100", role: "rowan", run: "test" });
+  const start = { id: "active", taskId: "T-100", role: "rowan", leaseId: lease.id, startedAt: "2026-11-16T08:00:00Z", logPath: "active.log" };
+  const legacy = { ...start, id: "legacy", leaseId: null, logPath: "legacy.log" };
+  const exit = { task: "T-100", event: "worker_exit", at: "2026-11-16T08:01:00Z", detail: "codex/rowan; code=1; timed_out=false; log=active.log" };
+  const attempts = (records, events = []) => buildExecutionProjection(root, "T-100", { state, records, events, revisions: [], files: [] }).stages[0].attempts;
+  assert.deepEqual(attempts([start, legacy]).map((a) => a.outcome), ["running", "unknown"]);
+  const fromExit = attempts([legacy, start], [exit]);
+  assert.deepEqual(fromExit.map((a) => a.outcome), ["unknown", "failed"]);
+  assert.equal(fromExit[0].events.length, 0, "historical open records cannot claim another session's exit");
+  assert.equal(fromExit[1].events[0].event, "worker_exit");
+  assert.equal(attempts([start, { ...start, finishedAt: exit.at, exitCode: 1 }]).length, 1);
+  releaseLease(root, lease);
+  assert.equal(attempts([start])[0].outcome, "unknown");
+}
 
 // A planned task (no sessions, intake state) is labeled planned.
 {
@@ -81,6 +99,44 @@ assert.equal(buildExecutionProjection(root, "T-NOPE").availability, "unknown_tas
   assert.equal(withEvidence.checks.items[0].check, "tests-pass");
   assert.ok(withEvidence.graph.nodes.some((node) => node.kind === "check" && node.label.includes("tests-pass")));
   assert.ok(withEvidence.graph.edges.some((edge) => edge.provenance === "recorded" && edge.label === "session-linked evidence"), "check links only through its recorded session id");
+}
+
+// A zero exit code is not progress. When the worker starts and ends at the
+// same status without recording session-linked evidence, the attempt must be
+// labeled honestly instead of showing a green check.
+{
+  const records = [
+    { id: "S4", taskId: "T-100", role: "rowan", provider: "codex", model: "gpt-6.2-sol", startedAt: "2026-11-18T08:00:00Z", finishedAt: "2026-11-18T08:01:00Z", exitCode: 0, statusBefore: "assigned", statusAfter: "assigned" },
+  ];
+  const projected = buildExecutionProjection(root, "T-100", { state, records, events: [], revisions: [], files: [] });
+  const attempt = projected.stages.find((stage) => stage.key === "implementation")?.attempts[0];
+  assert.equal(attempt?.outcome, "no-state-change", "exit 0 without a transition is not Complete");
+  assert.equal(attempt?.status_before, "assigned");
+  assert.equal(attempt?.status_after, "assigned");
+}
+
+// Failure summaries must never string lapse into "[object Object]": provider
+// failures arrive as {kind, reason}, thrown errors as {message}, some records
+// carry {summary} or a bare string. (Issue #87.)
+{
+  const records = [
+    { id: "F1", taskId: "T-100", role: "rowan", startedAt: "2026-11-17T08:00:00Z", finishedAt: "2026-11-17T08:01:00Z", exitCode: 1, failure: { kind: "provider-quota", scope: "provider", retryAfterSeconds: 60, reason: "Provider reported a rate limit; ATL will try an eligible configured alternative." } },
+    { id: "F2", taskId: "T-100", role: "mira", startedAt: "2026-11-17T09:00:00Z", finishedAt: "2026-11-17T09:01:00Z", exitCode: 1, failure: { summary: "Sage reviewed a stale revision" } },
+    { id: "F3", taskId: "T-100", role: "sage", startedAt: "2026-11-17T10:00:00Z", finishedAt: "2026-11-17T10:01:00Z", failure: "Worker channel closed before handoff" },
+    { id: "F4", taskId: "T-100", role: "beacon", startedAt: "2026-11-17T11:00:00Z", finishedAt: "2026-11-17T11:01:00Z", exitCode: 1, failure: { kind: "provider-crash", detail: { code: -9 } } },
+  ];
+  const projected = buildExecutionProjection(root, "T-100", { state, records, events: [], revisions: [], files: [] });
+  const implementation = projected.stages.find((stage) => stage.key === "implementation");
+  const bySession = new Map(implementation.attempts.filter((attempt) => attempt.kind === "session").map((attempt) => [attempt.session_id, attempt]));
+  assert.equal(bySession.get("F1").failure.summary, "Provider reported a rate limit; ATL will try an eligible configured alternative.", "provider reason renders as the failure summary");
+  assert.equal(bySession.get("F2").failure.summary, "Sage reviewed a stale revision", "summary-shaped failures keep their summary");
+  assert.equal(bySession.get("F3").failure.summary, "Worker channel closed before handoff", "string failures pass through");
+  assert.doesNotMatch(bySession.get("F4").failure.summary, /\[object Object\]/, "unknown object shape JSON-serializes instead of [object Object]");
+  assert.match(bySession.get("F4").failure.summary, /provider-crash/);
+  assert.equal(bySession.get("F1").summary, bySession.get("F1").failure.summary, "attempt summary mirrors the failure summary");
+  for (const attempt of implementation.attempts) {
+    assert.doesNotMatch(JSON.stringify(attempt.failure), /\[object Object\]/, "no failure field renders as [object Object]");
+  }
 }
 
 // Repeated events collapse (first + last kept) to keep history scannable.

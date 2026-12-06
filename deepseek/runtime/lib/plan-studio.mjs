@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { paths, loadState, saveState } from "./state.mjs";
 import { supervisorSnapshot } from "./supervisor.mjs";
-import { createTaskInWorkspace } from "./task-workspace.mjs";
+import { addTaskToWorkspaceState, createTaskInWorkspace } from "./task-workspace.mjs";
 import { queueAdd, queueCreate, loadQueue, loadQueueBook, saveQueue, queueList, queueRemove } from "./queue.mjs";
 import { usageGate } from "./usage.mjs";
 import { validateContracts } from "./queue-recovery.mjs";
@@ -1131,10 +1131,14 @@ export function savePlanDraft(root, { intent, artifact, stage = "plan", id = nul
   fs.writeFileSync(path.join(dir, "intent.md"), String(intent).trimEnd() + "\n");
   let sourceRevision = null;
   if (sourceTaskId) { try { sourceRevision = loadState(root).tasks[sourceTaskId]?.source?.revision || null; } catch { /* legacy fixture without state */ } }
-  writeArtifactEnvelope(path.join(dir, "artifact.json"), { schema: PLAN_SCHEMA_VERSION, revision: 1, stage, artifact: artifact || null, source_task_id: sourceTaskId || null, source_revision_at_creation: sourceRevision, repository: repository || null, ...(capture ? { capture } : {}), saved_at: new Date().toISOString() });
+  fs.writeFileSync(path.join(dir, "artifact.json"), JSON.stringify({ schema: PLAN_SCHEMA_VERSION, revision: 1, stage, artifact: artifact || null, source_task_id: sourceTaskId || null, source_revision_at_creation: sourceRevision, repository: repository || null, ...(capture ? { capture } : {}), saved_at: new Date().toISOString() }, null, 2) + "\n");
   return { id: draftId, dir, intentPath: path.join(dir, "intent.md"), artifactPath: path.join(dir, "artifact.json"), revision: 1, stage, artifact: artifact || null, source_task_id: sourceTaskId || null, repository: repository || null };
 }
 
+// A captured DSH message becomes a Plan Studio draft exactly once per
+// [session, message, kind]: the hash is the draft id, so a retried capture
+// returns the same draft instead of duplicating work. The origin is recorded
+// on the draft envelope so later stages keep their provenance.
 const conversationFlows = new Map([
   ["plan", "Standard spec"], ["task", "Quick task"],
   ["investigate", "Bug investigation"], ["verify", "Verification"],
@@ -1142,7 +1146,7 @@ const conversationFlows = new Map([
 
 export function captureConversationDraft(root, { sessionId, messageId, kind, text, repositoryId } = {}) {
   const flow = conversationFlows.get(kind);
-  if (![sessionId, messageId].every(value => typeof value === "string" && value.trim() && value.length <= 512) || !flow) {
+  if (![sessionId, messageId].every((value) => typeof value === "string" && value.trim() && value.length <= 512) || !flow) {
     throw new Error("A DSH session, message identity, and supported capture kind are required.");
   }
   if (typeof text !== "string" || !text.trim() || text.length > 20000) {
@@ -1262,7 +1266,7 @@ export function reviewPolicyCheck(root, artifact, review) {
   return { required, reasons, satisfied };
 }
 
-function approvePlanDraftUnlocked(root, draft, { note = "approved by manager in Plan Studio", sourceRevisionCurrent = false } = {}) {
+function approvePlanDraftUnlocked(root, draft, { note = "approved by manager in Plan Studio", sourceRevisionCurrent = false, backlogOnly = false } = {}) {
   const loaded = typeof draft === "string" ? loadPlanDraft(root, draft) : draft;
   if (loaded.stage === "repair") throw new Error("Repair and validate this saved response before approval or queueing");
   const artifact = loaded.artifact;
@@ -1304,9 +1308,8 @@ function approvePlanDraftUnlocked(root, draft, { note = "approved by manager in 
   // Approval creates the dedicated Plan Queue plus one ordered canonical task
   // per card — membership only, never execution. Execution still needs the
   // queue preview and an explicit run confirmation.
-  const queueId = planQueueId(loaded);
-  const book = loadQueueBook(root);
-  if (!book.queues[queueId]) {
+  const queueId = backlogOnly ? null : planQueueId(loaded);
+  if (queueId && !loadQueueBook(root).queues[queueId]) {
     queueCreate(root, queueId, {
       name: String(artifact.title || "Plan").slice(0, 60),
       provider: loaded.provider ? `${loaded.provider}${loaded.model ? `/${loaded.model}` : ""}` : null,
@@ -1321,7 +1324,7 @@ function approvePlanDraftUnlocked(root, draft, { note = "approved by manager in 
   for (const proposal of proposals) {
     const proposalObjective = proposal.objective || artifact.objective;
     const objective = originalIntent && !proposalObjective.includes(originalIntent) ? `${proposalObjective}\n\nOriginal request (context):\n${originalIntent}` : proposalObjective;
-    const task = createTaskInWorkspace(root, {
+    const fields = {
       title: proposal.title,
       objective,
       completion_checks: proposal.completion_checks,
@@ -1331,8 +1334,9 @@ function approvePlanDraftUnlocked(root, draft, { note = "approved by manager in 
       proposed_worker: proposal.proposed_worker || "pip",
       skill_route: artifact.skill_route || null,
       source: { type: "plan-studio", draft_id: loaded.id, proposal_id: proposal.id },
-    });
-    const nextState = loadState(root);
+    };
+    const task = backlogOnly ? addTaskToWorkspaceState(state, fields) : createTaskInWorkspace(root, fields);
+    const nextState = backlogOnly ? state : loadState(root);
     const stored = nextState.tasks[task.id];
     stored.plan_draft_id = loaded.id;
     if (loaded.harness) {
@@ -1374,11 +1378,14 @@ function approvePlanDraftUnlocked(root, draft, { note = "approved by manager in 
     // Runtime owns the first actual allocation so an explicit run limit still applies.
     nextState.updated_at = new Date().toISOString();
     nextState.log.push({ at: new Date().toISOString(), task: task.id, actor: "manager", event: "plan_approve", detail: `${note} (card ${proposal.id}, rev ${proposal.revision})` });
-    fs.writeFileSync(paths(root).state + ".tmp", JSON.stringify(nextState, null, 2) + "\n");
-    fs.renameSync(paths(root).state + ".tmp", paths(root).state);
-    queueAdd(root, task.id, { queueId });
+    if (!backlogOnly) {
+      fs.writeFileSync(paths(root).state + ".tmp", JSON.stringify(nextState, null, 2) + "\n");
+      fs.renameSync(paths(root).state + ".tmp", paths(root).state);
+      queueAdd(root, task.id, { queueId });
+    }
     createdIds.set(proposal.id, task.id);
   }
+  if (backlogOnly) saveState(root, state);
   // Freeze what the approval grounded against: registry id, canonical path,
   // and the bound repository's HEAD at approval time.
   if (repo.repository_id) {

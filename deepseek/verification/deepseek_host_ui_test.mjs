@@ -32,12 +32,12 @@ function spyHost() {
 }
 
 function mockCtx({ registryRoot = project } = {}) {
-  const registered = { commands: [] };
+  const registered = { commands: [], cardKinds: [] };
   const ctx = {
     commands: { register: (definition) => registered.commands.push(definition) },
     workspaceRegistry: { list: async () => [{ path: registryRoot }], resolveByPath: async value => value === registryRoot ? { path: registryRoot } : null },
     jobs: (() => { const jobs = new Map(); return { start: ({ kind, label, run }) => { assert.equal(kind, 'atl-command'); const id = 'job-1'; jobs.set(id, run({ id })); return id; }, wait: async (id) => { const value = await jobs.get(id).done; return { ...value, status: value.status }; } }; })(),
-    actionCards: { register: () => () => {} },
+    actionCards: { register: (kind) => { registered.cardKinds.push(kind); return () => {}; }, record: () => {} },
     approval: { request: async () => 'allowed-once' },
     directoryPicker: { capability: async () => ({ kind: 'native', pick: async () => null }) },
   };
@@ -56,13 +56,14 @@ try {
   assert.equal(report.approval, true, 'approval capability is reported honestly');
   const client = fs.readFileSync(path.join(repo, 'plugins/deepseek-client.mjs'), 'utf8');
   assert.match(client, /sidebarRightTabs\.register/);
-  // The marketplace bundle carries the dock fork tracked by
-  // depie99/atl-marketplace#16: views render through the page-scoped
-  // /api/atl/view route instead of the source tree's /api/atl/request poller.
-  // Assert the shipped contract, not the ATL main one, so a sync cannot drop
-  // the dock silently.
-  assert.match(client, /api\/atl\/view/);
-  assert.match(client, /plugins\.bundle\.config/);
+  assert.match(client, /api\/atl\/request/);
+  assert.match(client, /setTimeout\(refresh, 5000\)/, 'the native task tab refreshes its live task list');
+  assert.match(client, /atl-marketplace#16[\s\S]*not ported/, 'the source records that the marketplace dock was superseded');
+  assert.doesNotMatch(client, /sidebarRight\.openTab|atl-work/, 'no Control Plane iframe dock is registered inside DSH chrome');
+  assert.match(client, /@depie99\/atl-plugin\/tasks/, 'the host-native tasks tab remains the sidebar surface');
+  assert.match(client, /conversation\.chat\.assistant-actions/, 'the per-message action registers into the Chat action row');
+  assert.match(client, /api\/plan\/conversation-capture/, 'Send to ATL calls the capture route');
+  assert.match(client, /Send to ATL/, 'the action is labelled in the message row');
 
   // 2. Command handlers route through the shared bridge with the host registry
   //    as the project source — no second registry.
@@ -79,19 +80,31 @@ try {
   const approveCall = host.calls.find((call) => call.name === "atl_command" && call.args.args[0] === "approve");
   assert.deepEqual(approveCall.args.args, ["approve", "T-001", "--note", "ship it"], "approve must map to the console command with its note");
 
-  // 2b. The owner gate is fail-closed: a dismissed dialog, a timeout (undefined)
-  //     or an unrecognised decision shape must never record an approval.
-  for (const decision of [undefined, null, false, 0, "", "deny", "dismissed", "reject", "cancel", { approved: false }, { allowed: 0 }, { decision: "denied" }]) {
-    const deniedHost = spyHost();
-    const denied = await approveTask({ ...full.ctx, approval: { request: async () => decision } }, deniedHost, "T-002");
-    assert.match(denied, /Denied; approval was not recorded/, `decision ${JSON.stringify(decision)} must deny`);
-    assert.equal(deniedHost.calls.length, 0, `decision ${JSON.stringify(decision)} must not run the approve command`);
-  }
-  for (const decision of [true, "allow", "allowed-once", "approved", "accept", { approved: true }, { allowed: true }, { decision: "allow" }]) {
-    const allowedHost = spyHost();
-    await approveTask({ ...full.ctx, approval: { request: async () => decision } }, allowedHost, "T-003");
-    assert.ok(allowedHost.calls.some(call => call.name === "atl_command" && call.args.args[0] === "approve"), `decision ${JSON.stringify(decision)} must approve`);
-  }
+  // 2b. A slash command must not ask the host approval service for an idle
+  //     decision: DSH 0.2.3 requires an open model turn, and the host-native
+  //     surface is the `atl-approve` action card. The card is the fail-closed
+  //     gate: only the explicit approve verb records owner approval.
+  const idleAskHost = spyHost();
+  await approveTask({ ...full.ctx, approval: { request: async () => { throw new Error('approval.request must not be called from a slash command'); } } }, idleAskHost, "T-005");
+  assert.ok(idleAskHost.calls.some((call) => call.name === "atl_command" && call.args.args[0] === "approve"), "the slash command remains the direct ATL owner gate");
+
+  const cardCtx = mockCtx();
+  const cardHost = spyHost();
+  applyHostIntegrations(cardCtx.ctx, cardHost);
+  const cardKind = cardCtx.registered.cardKinds.find((kind) => kind.action === "atl-approve");
+  assert.ok(cardKind, "the atl-approve action card must register");
+  assert.equal(cardKind.details.safeParse({ taskId: "../escape" }).success, false, "the card rejects a task id that is not a plain id");
+  const deniedCard = await cardKind.act({}, { cardId: "c1", details: { taskId: "T-006" } }, "deny", {});
+  assert.equal(deniedCard.status, "settled");
+  assert.equal(deniedCard.decision.phase, "denied");
+  assert.equal(cardHost.calls.length, 0, "a denied card never records an approval");
+  const dismissedCard = await cardKind.act({}, { cardId: "c2", details: { taskId: "T-006" } }, "dismiss", {});
+  assert.equal(dismissedCard.status, "refused", "an unrecognised verb is refused, not approved");
+  assert.equal(cardHost.calls.length, 0, "an unrecognised verb never runs the owner gate");
+  const approvedCard = await cardKind.act({}, { cardId: "c3", details: { taskId: "T-007" } }, "approve", {});
+  assert.equal(approvedCard.status, "settled");
+  assert.equal(approvedCard.decision.phase, "approved");
+  assert.ok(cardHost.calls.some((call) => call.name === "atl_command" && call.args.args[0] === "approve" && call.args.args[1] === "T-007"), "an approved card runs the ATL owner gate");
 
   // 3. The bare slash-command surface (no args object) still parses the task id.
   const approve = full.registered.commands.find((definition) => definition.name === "atl-approve");

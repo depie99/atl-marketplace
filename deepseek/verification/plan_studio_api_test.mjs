@@ -17,7 +17,9 @@ process.env.HOME = fakeHome;
 fs.mkdirSync(path.join(fakeHome, ".atl"), { recursive: true });
 fs.writeFileSync(path.join(fakeHome, ".atl", "providers.json"), JSON.stringify({
   providers: {
-    testprov: { id: "testprov", label: "Test Provider", worker: "claude", base_url: "https://example.test/api", api_key: "sk-secret-value", model: "m-1", models: ["m-1", "m-2"] },
+    // Use the built-in HTTP worker so this fixture is ready on every CI host;
+    // readiness for Claude/Codex correctly depends on their CLI being on PATH.
+    testprov: { id: "testprov", label: "Test Provider", worker: "openai-http", protocol: "openai", base_url: "https://example.test/api", api_key: "sk-secret-value", model: "m-1", models: ["m-1", "m-2"] },
   },
 }, null, 2));
 
@@ -52,6 +54,32 @@ const fakeInvoke = async ({ request }) => {
 
 const running = await startControlPlaneServer(root, { planningInvoke: fakeInvoke });
 const post = async (pathname, body) => fetch(`${running.url}${pathname.replace(/^\//, "")}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(async (response) => ({ status: response.status, body: await response.json() }));
+
+// A DSH conversation capture creates one Plan Studio draft per
+// [session, message, kind] and returns the same draft on a retry.
+const captured = await post("/api/plan/conversation-capture", { sessionId: "dsh-session", messageId: "dsh-message", kind: "task", text: "Fix the flaky test" });
+assert.equal(captured.status, 201, "a new capture creates a draft");
+assert.equal(captured.body.existed, false);
+assert.equal(captured.body.draft.stage, "frame");
+assert.equal(captured.body.draft.capture.flow, "Quick task");
+assert.equal(captured.body.draft.capture.message_id, "dsh-message");
+const capturedRetry = await post("/api/plan/conversation-capture", { sessionId: "dsh-session", messageId: "dsh-message", kind: "task", text: "Fix the flaky test" });
+assert.equal(capturedRetry.status, 200, "a retried capture is not a new draft");
+assert.equal(capturedRetry.body.existed, true);
+assert.equal(capturedRetry.body.draft.id, captured.body.draft.id);
+assert.equal(loadPlanDraft(root, captured.body.draft.id).capture.kind, "task");
+const refusedCapture = await post("/api/plan/conversation-capture", { sessionId: "dsh-session", messageId: "dsh-message", kind: "unknown", text: "Nope" });
+assert.equal(refusedCapture.status, 400, "an unsupported capture kind is refused");
+const readSnapshot = async () => {
+  const shell = await fetch(running.url);
+  const cookie = shell.headers.getSetCookie().map(value => value.split(';', 1)[0]).join('; ');
+  const html = await shell.text();
+  const csrf = html.match(/<meta\s+name="atl-csrf"\s+content="([^"]+)"/i)?.[1];
+  assert.ok(cookie && csrf, 'Control Plane shell provides owner read credentials');
+  const response = await fetch(`${running.url}api/snapshot`, { headers: { cookie, 'x-atl-csrf': csrf } });
+  assert.equal(response.status, 200);
+  return response.json();
+};
 const command = (text) => post("/api/command", { command: text });
 
 try {
@@ -75,6 +103,12 @@ try {
   assert.match(client, /aria-busy/, "the plan output marks itself busy while model generation is pending");
   assert.match(client, /data-rejected-plan-preview/, "a rejected model response renders in Card 03 as a review-only full-plan preview");
   assert.match(client, /if \(studioBusy\) return/, "a pending request cannot spend a second model-planning session");
+  // Plan Studio question disclosures (issue #8): only the overview card carries
+  // a stable id; a rendered row is always collapsed and never points at markup
+  // it cannot coexist with.
+  assert.match(client, /id="studio-overview-question-\$\{escapeHtml\(source\)\}/, "the overview question card emits a stable id");
+  assert.match(client, /class="q-row"[^>]*aria-expanded="false"/, "question rows report a static collapsed state");
+  assert.ok(!client.includes('aria-controls="studio-overview-question-'), "question rows never point at a card that replaces them");
   assert.match(client, /disabled aria-disabled/, "the visible generate control is semantically disabled while pending");
 
   const providers = await fetch(`${running.url}api/providers`).then((response) => response.json());
@@ -85,13 +119,16 @@ try {
   assert.ok(providers.templates.some((template) => template.id === "zai"), "the endpoint presets ship to the browser");
 
   // browser provider management: add → key → use → remove; keys never echo
-  const addedProvider = await post("/api/providers", { action: "add", id: "webprov", template: "zai", model: "glm-4.6" });
+  const addedProvider = await post("/api/providers", {
+    action: "add", id: "webprov", worker: "openai-http", protocol: "openai",
+    base_url: "https://example.test/v1", model: "glm-4.6",
+  });
   assert.equal(addedProvider.status, 200, "a provider can be added from the browser");
   assert.ok(addedProvider.body.providers.some((provider) => provider.id === "webprov"), "the added provider appears in the list");
   const webEntry = addedProvider.body.providers.find((provider) => provider.id === "webprov");
   assert.equal(webEntry.ready, false, "a newly added provider is not ready yet");
   assert.ok(webEntry.problems.some((problem) => /API key/.test(problem)), "the added provider waits for its key");
-  assert.ok(!webEntry.problems.some((problem) => /base URL/.test(problem)), "the zai template prefilled the endpoint");
+  assert.ok(!webEntry.problems.some((problem) => /base URL/.test(problem)), "the configured HTTP worker has an endpoint");
   const keyed = await post("/api/providers", { action: "key", id: "webprov", key: "sk-web-secret-value" });
   assert.equal(keyed.body.providers.find((provider) => provider.id === "webprov").ready, true, "storing the key readies the provider");
   assert.ok(!JSON.stringify(keyed.body).includes("sk-web-secret-value"), "the raw key is never echoed back");
@@ -106,6 +143,25 @@ try {
   assert.equal(removed.body.defaultProvider, null, "removing the default clears the project pointer");
   const badProviderAction = await post("/api/providers", { action: "nonsense" });
   assert.equal(badProviderAction.status, 400, "unknown provider actions are refused");
+  const badWireAdd = await post("/api/providers", {
+    action: "add", id: "badwire", worker: "codex", protocol: "openai",
+    base_url: "https://openrouter.ai/api/v1", model: "openai/gpt-5",
+  });
+  assert.equal(badWireAdd.status, 400, "wire-incompatible provider add is refused before saving");
+  assert.match(badWireAdd.body.error, /responses/i, "wire refusal names the expected wire");
+  const invalidWireAdd = await post("/api/providers", {
+    action: "add", id: "boguswire", worker: "openai-http", protocol: "openai", wire: "bogus",
+    base_url: "https://relay.example.test/v1", model: "m-1",
+  });
+  assert.equal(invalidWireAdd.status, 400, "unknown wire value is refused before saving");
+  assert.match(invalidWireAdd.body.error, /wire "bogus"/i);
+  const explicitResponsesAdd = await post("/api/providers", {
+    action: "add", id: "resp-gw", worker: "codex", protocol: "openai", wire: "responses",
+    base_url: "https://relay.example.test/v1", model: "gpt-5.6",
+  });
+  assert.equal(explicitResponsesAdd.status, 200, "explicit wire=responses allows a custom Responses gateway");
+  assert.equal(explicitResponsesAdd.body.providers.find((provider) => provider.id === "resp-gw").wire, "responses");
+  await post("/api/providers", { action: "remove", id: "resp-gw" });
 
   const missingProvider = await post("/api/plan/generate", { intent: "build it", confirm: true });
   assert.equal(missingProvider.status, 400, "model generation without a provider is refused");
@@ -177,7 +233,7 @@ try {
   assert.equal(tmpQueue.body.ok, true, "a disposable queue can be created");
   const deleted = await command("queue archive deleteme");
   assert.equal(deleted.body.ok, true, "queue delete works through the command bridge");
-  const afterDelete = await fetch(`${running.url}api/snapshot`).then((response) => response.json());
+  const afterDelete = await readSnapshot();
   assert.ok(!afterDelete.queues.items.some((queue) => queue.id === "deleteme"), "a deleted queue leaves the board");
   const delDefault = await command("queue archive default");
   assert.equal(delDefault.body.ok, false, "the default queue refuses deletion");
@@ -201,7 +257,7 @@ try {
   process.env.USERPROFILE = fakeHome;
 process.env.HOME = fakeHome;
   fs.mkdirSync(path.join(fakeHome, ".atl"), { recursive: true });
-  fs.writeFileSync(path.join(fakeHome, ".atl", "providers.json"), JSON.stringify({ providers: { testprov: { id: "testprov", label: "T", worker: "claude", base_url: "https://example.test", api_key: "sk", model: "m" } } }));
+  fs.writeFileSync(path.join(fakeHome, ".atl", "providers.json"), JSON.stringify({ providers: { testprov: { id: "testprov", label: "T", worker: "openai-http", protocol: "openai", base_url: "https://example.test", api_key: "sk", model: "m" } } }));
   let calls = 0;
   let answer = JSON.stringify(validPlan);
   const server = await startControlPlaneServer(root2, { planningInvoke: async ({ logPath }) => {
@@ -255,8 +311,8 @@ process.env.HOME = fakeHome;
   process.env.USERPROFILE = fakeHome;
 process.env.HOME = fakeHome;
   fs.mkdirSync(path.join(fakeHome, ".atl"), { recursive: true });
-  fs.writeFileSync(path.join(fakeHome, ".atl", "providers.json"), JSON.stringify({ providers: { testprov: { id: "testprov", label: "T", worker: "claude", protocol: "anthropic", base_url: "https://example.test", api_key: "sk", model: "m" } } }));
-  // a throwaway endpoint that answers the anthropic model-list shape
+  fs.writeFileSync(path.join(fakeHome, ".atl", "providers.json"), JSON.stringify({ providers: { testprov: { id: "testprov", label: "T", worker: "openai-http", protocol: "openai", base_url: "https://example.test", api_key: "sk", model: "m" } } }));
+  // A throwaway endpoint that answers the OpenAI-compatible model-list shape.
   const { createServer: createHttpServer } = await import("node:http");
   const endpoint = createHttpServer((request, response) => {
     response.writeHead(200, { "content-type": "application/json" });
