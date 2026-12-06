@@ -388,7 +388,8 @@ Control room (spec 014 — compose/import/review/queue/preview/launch)
                                  add --pause-after-bot to stop after each completed provider session
   providers                     providers, keys (masked), and per-role mapping
   provider templates            pre-filled endpoint presets (zai, bigmodel, custom)
-  provider add <id> [--template t] [--worker claude|codex] [--protocol openai|anthropic|custom] [--base-url url]
+  provider add <id> [--template t] [--worker claude|codex|openai-http] [--protocol openai|anthropic|custom]
+                [--wire responses|chat-completions|anthropic] [--base-url url]
                 [--key-env VAR] [--model model] [--thinking-level level]
                                 store an API provider once per machine in ~/.atl/providers.json
                                 (key is prompted without echo; Ctrl+R shows/hides)
@@ -1371,17 +1372,18 @@ async function dispatch() {
         console.log("\nUse one: atl provider add zai --model glm-5.3 --thinking-level medium   (key is prompted without echo)");
       } else if (sub === "add") {
         const id = pos[1];
-        if (!id) throw new StateError("provider add needs a name: provider add <id> [--template t] [--worker claude|codex] [--protocol openai|anthropic|custom] [--base-url url] [--key-env VAR] [--model model] [--thinking-level level]");
+        if (!id) throw new StateError("provider add needs a name: provider add <id> [--template t] [--worker claude|codex|openai-http] [--protocol openai|anthropic|custom] [--wire responses|chat-completions|anthropic] [--base-url url] [--key-env VAR] [--model model] [--thinking-level level]");
         const template = templateById(flags.template || (templateById(id) ? id : "custom"));
         const worker = String(flags.worker || template.worker || "claude").toLowerCase();
-        if (!["claude", "codex"].includes(worker)) throw new StateError("--worker must be claude or codex");
+        if (!["claude", "codex", "openai-http"].includes(worker)) throw new StateError("--worker must be claude, codex, or openai-http");
         const base = flags["base-url"] || template.baseUrl[worker] || "";
-        const key = flags.key !== undefined
-          ? String(flags.key)
-          : flags["key-env"]
+        // Secrets never travel in argv: command lines are visible to process lists.
+        if (flags.key !== undefined) throw new StateError("--key is not accepted because command arguments may be visible in process lists. Use --key-env VAR or the hidden prompt.");
+        const key = flags["key-env"]
             ? (process.env[String(flags["key-env"])] || "").trim()
             : await promptSecret("Provider API key / token");
         if (flags["key-env"] && !key) throw new StateError(`--key-env ${flags["key-env"]} is not set in this shell`);
+        if (!key) throw new StateError("No key entered. Use a non-empty key or --key-env VAR.");
         if (worker === "claude" && !base && !flags["base-url"]) {
           throw new StateError("a base URL is required for custom providers: --base-url https://your-endpoint/api/anthropic");
         }
@@ -1389,6 +1391,7 @@ async function dispatch() {
          const entry = upsertProvider(registry, id, {
            label: template.id === "custom" ? id : template.label,
            protocol: flags.protocol || template.protocol || "custom",
+           wire: flags.wire ?? template.wire ?? "",
            worker,
            base_url: String(base),
            api_key: key,
@@ -1397,7 +1400,7 @@ async function dispatch() {
            thinking_level: flags["thinking-level"] || flags.thinking || "",
            thinking_levels: template.thinkingLevels,
          });
-        const wireProblems = wireMismatches(entry.worker, entry.base_url);
+        const wireProblems = wireMismatches(entry.worker, entry.base_url, { protocol: entry.protocol, wire: entry.wire });
         if (wireProblems.length) throw new StateError(`refusing to save "${entry.id}": ${wireProblems.join("; ")}`);
         saveUserProviders(registry);
         console.log(`Saved provider "${entry.id}" in ${registryPath()}`);
@@ -1407,16 +1410,15 @@ async function dispatch() {
       } else if (sub === "key") {
         const id = pos[1];
         if (!id) throw new StateError("provider key needs a name: provider key <id> [--key-env VAR]");
-        const key = flags.key !== undefined
-          ? String(flags.key)
-          : flags["key-env"]
+        if (flags.key !== undefined) throw new StateError("--key is not accepted because command arguments may be visible in process lists. Use --key-env VAR or the hidden prompt.");
+        const key = flags["key-env"]
             ? (process.env[String(flags["key-env"])] || "").trim()
             : await promptSecret("Provider API key / token");
         if (flags["key-env"] && !key) throw new StateError(`--key-env ${flags["key-env"]} is not set in this shell`);
         if (!key) throw new StateError("No key entered. Use a non-empty key or --key-env VAR.");
         const registry = loadUserProviders();
         const entry = getProvider(registry, id);
-        if (!entry) throw new StateError(`no provider named "${id}" — add it first: atl provider add ${id} --key ...`);
+        if (!entry) throw new StateError(`no provider named "${id}" — add it first: atl provider add ${id} --key-env VAR`);
         upsertProvider(registry, id, { api_key: key });
         saveUserProviders(registry);
         console.log(`Updated the key for "${id}": ${maskKey(key)} (stored in ~/.atl/providers.json)`);
