@@ -83,6 +83,8 @@ html:not([data-atl-context="plugin"]) .topbar .row:last-child{justify-self:end}
 .pill{font-size:10.5px;padding:2.5px 9px;border-radius:999px;background:var(--pill-bg);border:1px solid var(--pill-edge);white-space:nowrap}
 .green{color:var(--green)}
 .red{color:var(--red)}
+.task-form-error{margin:0 0 10px;font-size:12px;font-weight:600}
+.task-form-error:empty{display:none}
 .amber{color:var(--amber)}
 .blue{color:var(--blue)}
 .violet{color:var(--violet)}
@@ -100,7 +102,7 @@ html:not([data-atl-context="plugin"]) .topbar .row:last-child{justify-self:end}
 html.light #themeBtn::before{content:"☾"}
 
 .key{border:1px solid var(--key-edge);background:var(--chip);border-radius:4px;padding:1px 4px;font-size:10px}
-.body{padding:27px;max-width:1590px;margin:auto}
+.body{padding-block:27px;padding-inline:clamp(10px,1vw,16px)}
 .eyebrow{font-size:9.5px;letter-spacing:.15em;color:var(--faint);font-weight:700}
 .pagehead{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:20px}
 .pagehead h1{font-size:24px;letter-spacing:-.5px;line-height:1.2;margin:6px 0}
@@ -251,7 +253,7 @@ textarea.input{resize:vertical;min-height:110px}
   .sidebar{width:185px}
   .four{grid-template-columns:repeat(2,minmax(0,1fr))}
   .twocol{grid-template-columns:minmax(0,1fr)}
-  .body{padding:20px}
+  .body{padding-block:20px}
 }
 @media(max-width:720px){
   .app{display:block}
@@ -261,11 +263,10 @@ textarea.input{resize:vertical;min-height:110px}
   .mobile::-webkit-scrollbar{display:none;height:0}
   .mobile{mask-image:linear-gradient(to left,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);-webkit-mask-image:linear-gradient(to left,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
   .mobile button{white-space:nowrap}
-  .body{padding:15px}
+  .body{padding-block:15px}
   .four,.three,.two{grid-template-columns:1fr}
   .pagehead h1{font-size:22px}
   .topbar{padding:0 13px}
-  .topbar .hotkey{display:none}
   .tableitem{grid-template-columns:minmax(0,1fr) 86px}
   .tableitem>:last-child{display:none}
   .cliDock{padding:10px}
@@ -653,12 +654,15 @@ textarea.input{resize:vertical;min-height:110px}
   .studio-mobile-tabs .tasks-seg-btn{flex:1;min-height:46px;justify-content:center;border-radius:8px 8px 0 0;border-bottom:2px solid transparent;font-weight:700;color:var(--muted)}
   .studio-mobile-tabs .tasks-seg-btn.active{color:var(--accent);border-bottom-color:var(--accent);background:transparent}
   .studio-mobile-tabs .tasks-seg-count{margin-inline-start:5px}
-  .studio-workspace{flex-direction:column;min-height:0;margin-inline:-12px;overflow:visible}
+  .studio-workspace{flex-direction:column;min-height:0;margin-inline:calc(-1 * clamp(10px,1vw,16px));overflow:visible}
+  .studio-mobile-tabs{margin-inline:calc(-1 * clamp(10px,1vw,16px));padding-inline:clamp(10px,1vw,16px);background:var(--raised)}
   .studio-workspace[data-mobile-pane="conversation"] .studio-plan{display:none}
   .studio-workspace[data-mobile-pane="plan"] .studio-conversation{display:none}
   .studio-splitter{display:none}
   .studio-pane{min-height:0;width:100%;border-radius:0;border-inline:0}
+  .studio-workspace .studio-pane{border-radius:0}
   .studio-pane-head{border-radius:0}
+  .studio-workspace .studio-pane-head{border-radius:0}
   .studio-conversation{width:100%}
   .studio-transcript{max-height:none;flex:none;min-height:30vh;padding-inline:14px}
   .studio-plan-body{max-height:none;padding-inline:14px}
@@ -666,7 +670,6 @@ textarea.input{resize:vertical;min-height:110px}
   .studio-composer{position:sticky;bottom:0;z-index:5;border-radius:10px 10px 0 0;box-shadow:0 -8px 22px rgba(0,0,0,.22);padding-bottom:max(12px, env(safe-area-inset-bottom))}
   .studio-composer .btn.primary{min-height:44px}
   .studio-composer-input{font-size:14px}
-  .studio-mobile-tabs{margin-inline:-12px;padding-inline:12px;background:var(--raised)}
   .studio-nextstep{position:sticky;bottom:0;z-index:5;border-radius:0}
   // Question cards become touch-first: stacked options with large targets
   // and a full-width send action.

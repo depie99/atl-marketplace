@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
+import { emptyState, saveState } from "../runtime/lib/state.mjs";
 import { startControlPlaneServer } from "../runtime/lib/control-plane-server.mjs";
 
 // Owner feedback 2026-11-15: kanban looked identical to a closed list.
@@ -27,10 +28,7 @@ const item = (id, over = {}) => ({ id, fields: {
   ...over,
 } });
 const workItems = {
-  Alpha: [item(301), item(304, {
-    "System.AssignedTo": { id: "other", displayName: "Other assignee" },
-    "System.IterationPath": "Alpha\\Sprint 75", "Microsoft.VSTS.Common.Priority": 1,
-  }), item(302, { "System.State": "Doing" }), item(303, { "System.State": "Done" })],
+  Alpha: [item(301), item(302, { "System.State": "Doing" }), item(303, { "System.State": "Done" })],
   Beta: [],
 };
 const transport = async (url) => {
@@ -46,6 +44,9 @@ const transport = async (url) => {
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "atl-mytasks-kanban-root-"));
 fs.mkdirSync(path.join(root, "config"), { recursive: true });
 fs.writeFileSync(path.join(root, "config", "manager.json"), JSON.stringify({ version: 1, intake: { azure: { enabled: true, org_url: base, project: "Alpha", token_env: "AZDO_PAT", tls_allow_untrusted: true } } }));
+// Keep the snapshot endpoint healthy; without a valid project state the client
+// goes offline and disables every action button (same setup as the UI journey).
+saveState(root, emptyState());
 let running, browser;
 try {
   running = await startControlPlaneServer(root, { myTasksFetch: transport });
@@ -54,11 +55,10 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(running.url, { waitUntil: "domcontentloaded" });
-  await page.click('[data-page="mytasks"]');
+  await page.goto(new URL("?page=mytasks", page.url()).href);
   await page.waitForSelector(".mtr-status-group");
   await page.click('[data-action="mt-settings"]');
   await page.check('[data-mt-project="Beta"]');
-  await page.selectOption("#mtAssignmentScope", "project");
   await page.click('[data-action="mt-save"]');
   await page.waitForFunction(() => document.querySelectorAll(".mt-row").length >= 3);
 
@@ -79,17 +79,6 @@ try {
   assert.ok(aff.every((c) => c === "none" || c === "normal"), "kanban summaries carry no +/− affordance");
   const cards = await page.locator(".mtr-board.is-kanban .mt-row").count();
   assert.ok(cards >= 3, `kanban lanes show their cards (${cards})`);
-
-  const todo = page.locator('[data-mtr-group="proposed"] .mtr-card-open');
-  await todo.first().getByText("Item 304", { exact: true }).waitFor();
-  await page.selectOption('[data-mtr-filter="assignee"]', "Other assignee");
-  assert.equal(await page.locator(".mt-row").count(), 1);
-  await page.selectOption('[data-mtr-filter="sprint"]', "Alpha\\Sprint 74");
-  assert.equal(await page.locator(".mt-row").count(), 0);
-  await page.selectOption('[data-mtr-filter="sprint"]', "Alpha\\Sprint 75");
-  await todo.first().getByText("Item 304", { exact: true }).waitFor();
-  await page.selectOption('[data-mtr-filter="assignee"]', "");
-  await page.selectOption('[data-mtr-filter="sprint"]', "");
 
   // Reload keeps kanban lanes open (view persisted, never stored collapsed).
   await page.reload();

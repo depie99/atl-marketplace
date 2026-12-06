@@ -27,7 +27,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../ATL-dsh-release/deepseek/plugins/deepseek-client.mjs
+// plugins/deepseek-client.mjs
 var deepseek_client_exports = {};
 __export(deepseek_client_exports, {
   AtlPanel: () => AtlPanel,
@@ -38,74 +38,34 @@ module.exports = __toCommonJS(deepseek_client_exports);
 var import_react = __toESM(require("react"), 1);
 var h = import_react.default.createElement;
 var PANEL = "atl-control-plane";
-var SIDEBAR = "@depie99/atl-plugin/work";
-var SIDEBAR_KIND = "atl-work";
-var inject = ["slots", "layout", "sidebarRightTabs", "sidebarRight"];
-var views = [
-  ["tasks", "Tasks"],
-  ["mytasks", "Board tasks"],
-  ["sources", "Issue sources"],
-  ["studio", "Spec"],
-  ["shipped", "Evidence"],
-  ["attention", "Attention"],
-  ["batches", "Overnight"]
-];
-var WORKSPACE_KEY = "atl-dsh-workspace";
-var WORKSPACE_LIST_KEY = "atl-dsh-workspaces";
+var inject = ["slots", "layout", "sidebarRightTabs"];
+function optionalClientService(ctx, name) {
+  if (!ctx) return void 0;
+  try {
+    if (typeof ctx.reflect?.get === "function") return ctx.reflect.get(name);
+    return ctx[name];
+  } catch {
+    return void 0;
+  }
+}
 var livePanel = null;
 function rememberPanel(value) {
-  livePanel = { id: value.id, project: value.project };
-  try {
-    localStorage.setItem(WORKSPACE_KEY, JSON.stringify({ project: value.project }));
-    const known = JSON.parse(localStorage.getItem(WORKSPACE_LIST_KEY) || "[]").filter((entry) => entry && typeof entry === "string" && entry !== value.project);
-    localStorage.setItem(WORKSPACE_LIST_KEY, JSON.stringify([value.project, ...known].slice(0, 5)));
-  } catch {
-  }
+  livePanel = { id: value.id, project: value.project, nativePanel: value.nativePanel === true };
 }
 function recallPanel() {
   return livePanel;
 }
-function recallProject() {
-  if (livePanel) return livePanel.project;
-  try {
-    const value = JSON.parse(localStorage.getItem(WORKSPACE_KEY) || "null");
-    return value && typeof value.project === "string" && value.project ? value.project : null;
-  } catch {
-    return null;
-  }
-}
-function recallWorkspaces() {
-  try {
-    const list = JSON.parse(localStorage.getItem(WORKSPACE_LIST_KEY) || "[]");
-    return Array.isArray(list) ? list.filter((entry) => typeof entry === "string" && entry).slice(0, 5) : [];
-  } catch {
-    return [];
-  }
-}
 function forgetPanel() {
   livePanel = null;
-  try {
-    localStorage.removeItem(WORKSPACE_KEY);
-  } catch {
-  }
 }
-function AtlPanel({ returnToConversation } = {}) {
-  const [project, setProject] = (0, import_react.useState)(recallProject() || "");
+function AtlPanel() {
+  const [project, setProject] = (0, import_react.useState)("");
+  const [workspaces, setWorkspaces] = (0, import_react.useState)([]);
   const [panel, setPanel] = (0, import_react.useState)(recallPanel());
   const [busy, setBusy] = (0, import_react.useState)(false);
   const [error, setError] = (0, import_react.useState)("");
   const [auto, setAuto] = (0, import_react.useState)(true);
   const restored = (0, import_react.useRef)(false);
-  const frameRef = (0, import_react.useRef)(null);
-  (0, import_react.useEffect)(() => {
-    const receive = (event) => {
-      if (event.origin === location.origin && event.source === frameRef.current?.contentWindow && event.data?.type === "atl-return-to-conversation") {
-        returnToConversation?.();
-      }
-    };
-    window.addEventListener("message", receive);
-    return () => window.removeEventListener("message", receive);
-  }, [returnToConversation]);
   async function openProject(value) {
     const response = await fetch(new URL("api/atl/open", document.baseURI), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ project: value }) });
     const result = await response.json();
@@ -124,13 +84,25 @@ function AtlPanel({ returnToConversation } = {}) {
     openProject(value).then(setPanel).catch((failure) => setError(failure.message)).finally(() => setBusy(false));
   }
   (0, import_react.useEffect)(() => {
+    const controller = new AbortController();
+    fetch(new URL("api/atl/workspaces", document.baseURI), { signal: controller.signal }).then((response) => response.json()).then((result) => {
+      if (Array.isArray(result.workspaces)) {
+        setWorkspaces(result.workspaces);
+        setProject((current) => current || result.workspaces[0]?.path || "");
+      }
+    }).catch(() => {
+    });
+    return () => controller.abort();
+  }, []);
+  (0, import_react.useEffect)(() => {
     if (restored.current) return;
     restored.current = true;
-    const stored = recallProject();
-    const attachedId = recallPanel()?.id ?? null;
+    const attached = recallPanel();
+    const attachedId = attached?.id ?? null;
+    const attachedPresentation = attached?.nativePanel;
     setBusy(true);
-    openProject(stored || "").then((result) => {
-      if (result.id !== attachedId) setPanel(result);
+    openProject("").then((result) => {
+      if (result.id !== attachedId || result.nativePanel !== attachedPresentation) setPanel(result);
     }).catch((failure) => {
       if (!recallPanel()) setError(failure.message);
     }).finally(() => {
@@ -148,10 +120,8 @@ function AtlPanel({ returnToConversation } = {}) {
       setProject("");
       setError("");
     } }, "Change project")),
-    h("iframe", { ref: frameRef, title: "ATL Control Plane", src: new URL(`api/atl/view?id=${encodeURIComponent(panel.id)}`, document.baseURI).href, style: { border: 0, width: "100%", flex: 1, minHeight: 400 }, allow: "clipboard-write" })
+    panel.nativePanel ? h(AtlTasksTab, { panel }) : h("iframe", { title: "ATL Control Plane", src: new URL(`api/atl/view?id=${encodeURIComponent(panel.id)}`, document.baseURI).href, style: { border: 0, width: "100%", flex: 1, minHeight: 400 }, allow: "clipboard-write" })
   );
-  const remembered = recallWorkspaces().filter((entry) => entry !== project);
-  const chipStyle = { border: "1px solid currentColor", borderRadius: 999, padding: "5px 12px", color: "inherit", background: "transparent", cursor: "pointer", font: "inherit", maxWidth: 320, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
   if (auto && !error) return h(
     "section",
     { style: { maxWidth: 680, margin: "48px auto", padding: 24, color: "inherit" } },
@@ -166,112 +136,286 @@ function AtlPanel({ returnToConversation } = {}) {
     h(
       "form",
       { onSubmit: open },
-      remembered.length ? h("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 } }, remembered.map((entry) => h("button", { key: entry, type: "button", title: entry, style: chipStyle, disabled: busy, onClick: () => {
-        setProject(entry);
-        submit(entry);
-      } }, entry))) : null,
-      h("label", { htmlFor: "atl-project", style: { display: "block", marginBottom: 8 } }, "Project directory"),
-      h("input", { id: "atl-project", value: project, onChange: (event) => setProject(event.target.value), placeholder: "${PROJECTS}", required: true, disabled: busy, style: { width: "100%", padding: 12, border: "1px solid currentColor", borderRadius: 8, background: "transparent", color: "inherit", font: "inherit", marginBottom: 16 } }),
-      h("p", { style: { opacity: 0.75 } }, "ATL keeps its records in one workspace; opening prepares ATL project state and starts no workers. Your workspace reopens automatically \u2014 register other repositories on the Projects page."),
-      h("button", { type: "submit", disabled: busy || !project.trim(), style: buttonStyle }, busy ? "Opening\u2026" : "Open Control Plane"),
+      h("label", { htmlFor: "atl-project", style: { display: "block", marginBottom: 8 } }, "Host workspace"),
+      h("select", { id: "atl-project", value: project, onChange: (event) => setProject(event.target.value), required: true, disabled: busy || !workspaces.length, style: { width: "100%", padding: 12, border: "1px solid currentColor", borderRadius: 8, background: "transparent", color: "inherit", font: "inherit", marginBottom: 16 } }, ...workspaces.map((item) => h("option", { key: item.id, value: item.path }, `${item.title} \u2014 ${item.path}`))),
+      h("p", { style: { opacity: 0.75 } }, workspaces.length ? "ATL opens a project registered in the host. Opening prepares ATL task state and starts no workers." : "Add a workspace in the host first, then reopen ATL."),
+      h("button", { type: "submit", disabled: busy || !project, style: { ...buttonStyle, cursor: busy || !project ? "not-allowed" : "pointer", opacity: busy || !project ? 0.55 : 1 } }, busy ? "Opening\u2026" : "Open workspace"),
       error ? h("p", { role: "alert" }, error) : null
     )
   );
 }
-var dockButton = { minHeight: 36, padding: "5px 9px", borderRadius: 8, border: "1px solid color-mix(in srgb, currentColor 18%, transparent)", background: "transparent", color: "inherit", font: "inherit", cursor: "pointer" };
-var dockAccent = { ...dockButton, borderColor: "#d9d0f4", background: "#f0ebff", color: "#5130a4", fontWeight: 600 };
-function AtlSidebar({ layout, close }) {
-  const [view, setView] = (0, import_react.useState)("tasks");
-  const [panel, setPanel] = (0, import_react.useState)(recallPanel);
-  const [error, setError] = (0, import_react.useState)("");
-  const [retry, setRetry] = (0, import_react.useState)(0);
+function AtlConfig(ctx) {
+  const [report, setReport] = (0, import_react.useState)(null);
+  const [binding, setBinding] = (0, import_react.useState)(null);
+  const [chosen, setChosen] = (0, import_react.useState)("");
+  const [bindingNote, setBindingNote] = (0, import_react.useState)("");
   (0, import_react.useEffect)(() => {
     const controller = new AbortController();
-    async function connect() {
-      try {
-        const response = await fetch(new URL("api/atl/open", document.baseURI), {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ project: recallProject() || "" }),
-          signal: controller.signal
-        });
-        const opened = await response.json();
-        if (!response.ok) throw new Error(opened.error || `Could not open ATL (${response.status})`);
-        if (!controller.signal.aborted) {
-          rememberPanel(opened);
-          setPanel(opened);
-        }
-      } catch (failure) {
-        if (!controller.signal.aborted) setError(failure.message);
-      }
-    }
-    void connect();
+    fetch(new URL("api/atl/integrations", document.baseURI), { signal: controller.signal }).then((response) => response.ok ? response.json() : Promise.reject(new Error(`Integration status unavailable (${response.status})`))).then(setReport).catch((error) => {
+      if (error.name !== "AbortError") setReport({ error: error.message });
+    });
     return () => controller.abort();
-  }, [retry]);
-  const frame = panel && new URL("api/atl/view", document.baseURI);
-  if (frame) {
-    frame.searchParams.set("id", panel.id);
-    frame.searchParams.set("page", view);
-  }
+  }, []);
+  const panelRequest = async (path, init = {}) => {
+    const opened = await fetch(new URL("api/atl/open", document.baseURI), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ project: "" }) });
+    const openedBody = await opened.json();
+    if (!opened.ok) throw new Error(openedBody.error || `ATL connection failed (${opened.status})`);
+    const response = await fetch(new URL("api/atl/request", document.baseURI), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: openedBody.id, path, ...init }) });
+    const envelope = await response.json();
+    if (!response.ok) throw new Error(envelope.error || `ATL request failed (${response.status})`);
+    return { status: envelope.status, body: JSON.parse(atob(envelope.body || "e30=")), headers: envelope.headers || {} };
+  };
+  const loadBinding = () => {
+    panelRequest("/api/providers").then(({ body }) => {
+      setBinding(body);
+      setChosen(body.defaultProvider || "");
+    }).catch((error) => setBindingNote(error.message));
+  };
+  (0, import_react.useEffect)(loadBinding, []);
+  const saveBinding = () => {
+    setBindingNote("");
+    panelRequest("/", { method: "GET" }).then(({ body: html }) => {
+      const csrf = String(html).match(/name=["']atl-csrf["']\s+content=["']([^"']+)["']/)?.[1] || "";
+      if (!csrf) throw new Error("The panel session has no CSRF token yet; reopen this page.");
+      return panelRequest("/api/providers", { method: "POST", headers: { "content-type": "application/json", "x-atl-csrf": csrf }, body: JSON.stringify({ action: "use", id: chosen }) });
+    }).then(() => {
+      setBindingNote(`Provider binding saved: ${chosen}`);
+      loadBinding();
+    }).catch((error) => setBindingNote(error.message));
+  };
+  const items = report ? [
+    ["Native task panel", report.nativePanel ? "Enabled in this profile" : "Control Plane panel (interactive)"],
+    ["Commands", Array.isArray(report.commands) ? report.commands.join(", ") || "Unavailable" : "Unavailable"],
+    ["Directory picker", report.directoryPicker ? "Available" : "Unavailable"],
+    ["Jobs", report.jobs ? "Available" : "Unavailable"],
+    ["Action cards", report.actionCards === true ? "Available" : typeof report.actionCards === "string" ? report.actionCards : "Unavailable"],
+    ["Approval service", report.approval ? "Available" : "Unavailable"],
+    ...typeof report.hostProvider === "string" ? [["Host provider", report.hostProvider]] : []
+  ] : [];
+  const options = binding ? [...(binding.builtin || []).filter((worker) => worker.installed).map((worker) => ({ id: worker.id, label: `${worker.label} (built-in)` })), ...(binding.providers || []).map((provider) => ({ id: provider.id, label: `${provider.label || provider.id}${provider.ready === false ? " (not ready)" : ""}` }))] : [];
   return h(
     "section",
-    { "aria-label": "ATL Plugin", style: { height: "100%", minHeight: 0, display: "flex", flexDirection: "column" } },
+    { style: { padding: 20, color: "inherit" } },
+    h("h2", null, "ATL Control Plane"),
+    h("p", null, "Open the embedded workspace to manage your work."),
+    h("button", { type: "button", onClick: () => ctx.layout.selectPanel(PANEL) }, "Open Control Plane"),
+    h("h3", null, "Provider binding"),
+    h("p", null, "Which provider ATL uses for planning and task runs in this project."),
     h(
-      "header",
-      { style: { padding: 14, display: "grid", gap: 12, borderBottom: "1px solid color-mix(in srgb, currentColor 15%, transparent)" } },
-      h(
-        "div",
-        { style: { display: "flex", gap: 8, alignItems: "start" } },
-        h(
-          "div",
-          { style: { flex: 1, minWidth: 0 } },
-          h("strong", { style: { fontSize: 16 } }, "ATL control center"),
-          panel && h("div", { title: panel.project, style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: 0.72, fontSize: 12 } }, panel.project.split(/[\\/]/).at(-1))
-        ),
-        h("button", { type: "button", onClick: () => layout.selectPanel(PANEL), "aria-label": "Open ATL workspace", title: "Open ATL workspace", style: dockButton }, "\u2197"),
-        close && h("button", { type: "button", onClick: close, "aria-label": "Close ATL panel", style: dockButton }, "\xD7")
-      ),
-      h(
-        "nav",
-        { "aria-label": "ATL views", style: { display: "flex", flexWrap: "wrap", gap: 6 } },
-        ...views.map(([id, label]) => h("button", { key: id, type: "button", "aria-current": view === id ? "page" : void 0, style: view === id ? dockAccent : dockButton, onClick: () => setView(id) }, label))
-      )
-    ),
-    error ? h(
       "div",
-      { style: { padding: 12 } },
-      h("p", { role: "alert" }, error),
-      h("button", { type: "button", onClick: () => {
-        setError("");
-        setRetry((value) => value + 1);
-      } }, "Retry")
-    ) : frame ? h("iframe", { title: `ATL ${views.find(([id]) => id === view)[1]}`, src: frame.href, style: { border: 0, width: "100%", flex: 1, minHeight: 0 }, allow: "clipboard-write" }) : h("p", { role: "status", style: { padding: 12 } }, "Opening ATL workspace\u2026")
+      null,
+      h(
+        "select",
+        { "aria-label": "Provider binding", value: chosen, onChange: (event) => setChosen(event.target.value), disabled: !options.length, style: { minWidth: 260, padding: 8 } },
+        ...options.length ? options.map((option) => h("option", { key: option.id, value: option.id }, option.label)) : [h("option", { value: "" }, binding ? "No provider registered yet" : "Loading providers\u2026")]
+      ),
+      " ",
+      h("button", { type: "button", onClick: saveBinding, disabled: !chosen || chosen === binding?.defaultProvider, style: { padding: "8px 14px" } }, "Save binding"),
+      bindingNote ? h("p", { role: "status" }, bindingNote) : null
+    ),
+    h("h3", null, "Host integrations"),
+    report?.error ? h("p", { role: "alert" }, report.error) : null,
+    !report ? h("p", { role: "status" }, "Checking host capabilities\u2026") : null,
+    report ? h("ul", { "aria-label": "ATL host integration status" }, ...items.map(([name, value]) => h("li", { key: name }, h("strong", null, `${name}: `), value))) : null
   );
 }
-function apply(ctx) {
-  ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: PANEL }, () => h(AtlPanel, { returnToConversation: () => ctx.layout.selectPanel(null) })));
-  ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({ name: "sidebar.panellist", id: PANEL, order: 15, label: () => "ATL" }, ({ size = 20 }) => h("span", { "aria-hidden": true, style: { fontSize: size, fontWeight: 700 } }, "\u25C7")));
-  if (ctx.sidebarRightTabs?.register) {
-    ctx.effect(() => ctx.sidebarRightTabs.register({
-      id: SIDEBAR,
-      kind: SIDEBAR_KIND,
-      title: () => "ATL",
-      guide: [{ id: "open", order: 30, title: () => "ATL", description: () => "Open planning, tasks, and overnight work" }]
-    }));
-    ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({ name: "sidebar.right.pane.tab", key: SIDEBAR }, ({ useTabInfo }) => {
-      const close = useTabInfo?.().tab.actions.close;
-      return h(AtlSidebar, { layout: ctx.layout, close });
-    }));
-    if (ctx.sidebarRight?.openTab) {
-      const name = "conversation.session.header.utilities";
-      ctx.slots.inject(name, () => ctx.slots.register({ name, id: SIDEBAR, order: 30 }, () => h("button", {
-        type: "button",
-        "aria-label": "Open ATL plugin",
-        onClick: () => ctx.sidebarRight.openTab(SIDEBAR_KIND),
-        style: { minHeight: 32, padding: "4px 10px", borderRadius: 8, border: "1px solid #d9d0f4", background: "#f0ebff", color: "#5130a4", font: "inherit", fontWeight: 600, cursor: "pointer" }
-      }, "ATL")));
+function AtlTasksTab(ctx) {
+  const nativePanel = ctx.panel;
+  const [state, setState] = (0, import_react.useState)({ loading: true, error: "", tasks: [] });
+  (0, import_react.useEffect)(() => {
+    let stopped = false, timer = null, failures = 0, panelId = nativePanel?.id || null, refreshing = false;
+    const controller = new AbortController();
+    const api = (path, init = {}) => fetch(new URL(path, document.baseURI), { ...init, signal: controller.signal });
+    async function refresh() {
+      if (refreshing) return;
+      if (stopped || document.hidden) {
+        if (!stopped) timer = setTimeout(refresh, 4e3);
+        return;
+      }
+      refreshing = true;
+      try {
+        if (!panelId) {
+          const opened = await api("api/atl/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ project: nativePanel?.project || "" }) });
+          const openedBody = await opened.json();
+          if (!opened.ok) throw new Error(openedBody.error || `ATL connection failed (${opened.status})`);
+          panelId = openedBody.id;
+        }
+        const response = nativePanel ? await api("api/atl/native/tasks?id=" + encodeURIComponent(panelId)) : await api("api/atl/request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: panelId, path: "/api/snapshot", method: "GET" }) });
+        const envelope = await response.json();
+        if (!response.ok) throw new Error(envelope.error || `ATL snapshot failed (${response.status})`);
+        const payload = nativePanel ? null : JSON.parse(atob(envelope.body || "e30="));
+        const tasks = nativePanel ? envelope.tasks : Object.values(payload.snapshot?.state?.tasks || payload.snapshot?.tasks || {});
+        if (!Array.isArray(tasks)) throw new Error("ATL did not return a task list.");
+        if (!stopped) setState({ loading: false, error: "", tasks });
+        failures = 0;
+        timer = setTimeout(refresh, 5e3);
+      } catch (error) {
+        if (stopped || error.name === "AbortError") return;
+        failures++;
+        if (!stopped) setState((old) => ({ ...old, loading: false, error: error.message }));
+        if (failures >= 3) panelId = null;
+        timer = setTimeout(refresh, Math.min(2e4, 1e3 * 2 ** Math.min(failures, 4)));
+      } finally {
+        refreshing = false;
+      }
     }
+    const visible = () => {
+      if (!document.hidden) {
+        clearTimeout(timer);
+        void refresh();
+      }
+    };
+    document.addEventListener("visibilitychange", visible);
+    void refresh();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      controller.abort();
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [nativePanel?.id, nativePanel?.project]);
+  const buttonStyle = { border: "1px solid currentColor", borderRadius: 8, padding: "8px 14px", color: "inherit", background: "transparent", cursor: "pointer" };
+  const active = state.tasks.filter((task) => !["done", "archived", "rejected"].includes(task.status));
+  return h(
+    "section",
+    { style: { padding: 16, color: "inherit", overflow: "auto", maxHeight: "100%" }, "aria-label": "ATL task status" },
+    h("header", { style: { display: "flex", alignItems: "center", gap: 10 } }, h("h2", { style: { flex: 1 } }, "ATL Tasks"), nativePanel ? null : h("button", { type: "button", onClick: () => ctx.layout.selectPanel(PANEL), style: buttonStyle }, "Open task workspace")),
+    state.loading ? h("p", { role: "status" }, "Loading tasks\u2026") : null,
+    state.error ? h("p", { role: "alert", style: { color: "#c44" } }, state.error) : null,
+    !state.loading && !state.error ? h("p", null, `${active.length} active \xB7 ${state.tasks.length - active.length} completed`) : null,
+    h("ul", { style: { listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 } }, ...active.map((task) => h("li", { key: task.id, style: { border: "1px solid color-mix(in srgb, currentColor 18%, transparent)", borderRadius: 8, padding: 10 } }, h("strong", null, task.id), h("span", { style: { marginLeft: 8, opacity: 0.7 } }, task.status), h("div", { style: { marginTop: 4, overflowWrap: "anywhere" } }, task.title || "Untitled task")))),
+    !state.loading && !state.error && !active.length ? h("p", null, "No active tasks in this workspace.") : null
+  );
+}
+function AtlApprovalCardBody({ proposal, decision, act, summary, fallback }) {
+  const [busy, setBusy] = (0, import_react.useState)(false);
+  const [note, setNote] = (0, import_react.useState)("");
+  const [message, setMessage] = (0, import_react.useState)("");
+  const details = proposal?.details;
+  if (!details || typeof details.taskId !== "string") return fallback;
+  const phase = decision?.phase;
+  const closed = phase === "approved" || phase === "denied";
+  const run = async (verb) => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const result = await act(verb, verb === "approve" && note.trim() ? { note: note.trim() } : void 0);
+      if (result?.status === "refused") setMessage(result.reason || "The host refused the action.");
+      else if (result?.status === "settled") setMessage(`Recorded: ${result.decision?.phase || verb}`);
+      else if (result === void 0) setMessage("The result was lost; reopen the card to check its state.");
+    } catch (error) {
+      setMessage(error?.message || "The action failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const buttonStyle = { border: "1px solid currentColor", borderRadius: 8, padding: "6px 12px", color: "inherit", background: "transparent", cursor: busy || closed ? "not-allowed" : "pointer", opacity: busy || closed ? 0.55 : 1 };
+  return h(
+    "div",
+    { style: { display: "grid", gap: 8 } },
+    summary,
+    h("p", { style: { margin: 0, opacity: 0.75 } }, `Task ${details.taskId}${details.note ? ` \u2014 ${details.note}` : ""}`),
+    phase ? h("p", { role: "status", style: { margin: 0 } }, `Host decision: ${phase}`) : null,
+    h(
+      "label",
+      { htmlFor: `atl-approve-note-${proposal.cardId}`, style: { display: "grid", gap: 4 } },
+      h("span", { style: { fontSize: 12, opacity: 0.75 } }, "Optional note"),
+      h("input", { id: `atl-approve-note-${proposal.cardId}`, value: note, onChange: (event) => setNote(event.target.value), disabled: busy || closed, maxLength: 500, style: { padding: 8, border: "1px solid currentColor", borderRadius: 8, background: "transparent", color: "inherit", font: "inherit" } })
+    ),
+    h(
+      "div",
+      { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
+      h("button", { type: "button", onClick: () => run("approve"), disabled: busy || closed, style: buttonStyle }, phase === "approved" ? "Approved" : "Approve"),
+      h("button", { type: "button", onClick: () => run("deny"), disabled: busy || closed, style: buttonStyle }, phase === "denied" ? "Denied" : "Deny")
+    ),
+    message ? h("p", { role: "status", style: { margin: 0, opacity: 0.8 } }, message) : null
+  );
+}
+function registerApprovalCard(ctx) {
+  const locale = optionalClientService(ctx, "locale");
+  const cards = optionalClientService(ctx, "actionCards");
+  if (typeof locale?.register === "function") {
+    ctx.effect(() => locale.register("atlCards", { en: { approve: "Approve", deny: "Deny", note: "Optional note" } }));
   }
-  ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({ name: "plugins.bundle.config", key: "@depie99/atl-plugin" }, () => h("section", { style: { padding: "20px 0" } }, h("h2", null, "ATL Control Plane"), h("p", null, "Open the embedded workspace to manage your work."), h("button", { type: "button", onClick: () => ctx.layout.selectPanel(PANEL) }, "Open Control Plane"))));
+  if (typeof cards?.register === "function") {
+    ctx.effect(() => cards.register({ action: "atl-approve", locale: "atlCards", Body: AtlApprovalCardBody }));
+  }
+}
+async function captureMessage({ sessionId, messageId, kind, text }) {
+  const opened = await fetch(new URL("api/atl/open", document.baseURI), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ project: "" }) });
+  const openedBody = await opened.json();
+  if (!opened.ok) throw new Error(openedBody.error || `ATL connection failed (${opened.status})`);
+  const response = await fetch(new URL("api/atl/request", document.baseURI), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      id: openedBody.id,
+      path: "/api/plan/conversation-capture",
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ sessionId, messageId, kind, text })
+    })
+  });
+  const envelope = await response.json();
+  if (!response.ok) throw new Error(envelope.error || `ATL capture failed (${response.status})`);
+  const payload = JSON.parse(atob(envelope.body || "e30="));
+  if (!payload.ok) throw new Error(payload.error || "ATL capture was refused.");
+  return payload;
+}
+function SendToAtlAction({ sessionId, messageId, useChat }) {
+  const [kind, setKind] = (0, import_react.useState)("plan");
+  const [busy, setBusy] = (0, import_react.useState)(false);
+  const [result, setResult] = (0, import_react.useState)(null);
+  const [error, setError] = (0, import_react.useState)("");
+  const text = typeof useChat === "function" ? useChat((snapshot) => {
+    const node = snapshot.nodes.values().find((candidate) => candidate.kind === "assistant" && candidate.messageId === messageId);
+    return node ? node.blocks.filter((block) => block.kind === "text").map((block) => block.text).join("\n\n").trim() : "";
+  }) : "";
+  if (!text) return null;
+  const send = async () => {
+    setBusy(true);
+    setError("");
+    setResult(null);
+    try {
+      setResult(await captureMessage({ sessionId, messageId, kind, text }));
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const id = `atl-capture-${messageId}`;
+  return h(
+    "span",
+    { style: { display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" } },
+    h("label", { htmlFor: id, style: { fontSize: 12, opacity: 0.75 } }, "Send to ATL"),
+    h(
+      "select",
+      { id, value: kind, onChange: (event) => setKind(event.target.value), disabled: busy, style: { padding: "2px 6px", border: "1px solid currentColor", borderRadius: 6, background: "transparent", color: "inherit", font: "inherit", fontSize: 12 } },
+      h("option", { value: "plan" }, "Standard spec"),
+      h("option", { value: "task" }, "Quick task"),
+      h("option", { value: "investigate" }, "Bug investigation"),
+      h("option", { value: "verify" }, "Verification")
+    ),
+    h("button", { type: "button", onClick: send, disabled: busy, style: { border: "1px solid currentColor", borderRadius: 6, padding: "2px 8px", background: "transparent", color: "inherit", cursor: busy ? "progress" : "pointer", fontSize: 12 } }, busy ? "Sending\u2026" : "Send"),
+    result ? h("span", { role: "status", style: { fontSize: 12, opacity: 0.8 } }, result.existed ? `Draft ${result.draft.id} already exists` : `Created draft ${result.draft.id}`) : null,
+    error ? h("span", { role: "alert", style: { fontSize: 12, color: "#c44" } }, error) : null
+  );
+}
+function registerSendToAtl(ctx) {
+  ctx.slots.inject("conversation.chat.assistant-actions", () => ctx.slots.register({
+    name: "conversation.chat.assistant-actions",
+    id: "atl-capture",
+    order: 30
+  }, SendToAtlAction));
+}
+function apply(ctx) {
+  registerApprovalCard(ctx);
+  registerSendToAtl(ctx);
+  ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: PANEL }, AtlPanel));
+  ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({ name: "sidebar.panellist", id: PANEL, order: 15, label: () => "ATL" }, ({ size = 20 }) => h("span", { "aria-hidden": true, style: { fontSize: size, fontWeight: 700 } }, "\u25C7")));
+  ctx.effect(() => ctx.sidebarRightTabs.register({ id: "@depie99/atl-plugin/tasks", kind: "atl-tasks", title: () => "ATL Tasks" }));
+  ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({ name: "sidebar.right.pane.tab", key: "@depie99/atl-plugin/tasks" }, () => AtlTasksTab(ctx)));
+  ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({ name: "plugins.bundle.config", key: "@depie99/atl-plugin" }, () => AtlConfig(ctx)));
 }
 return module.exports;}});

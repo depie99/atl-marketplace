@@ -4,6 +4,7 @@
 // the bootstrap path (no live daemon) keeps working for tests and scripts.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -13,8 +14,30 @@ import { loadState, saveState, hasWrittenState } from "../runtime/lib/state.mjs"
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manager = path.join(repo, "runtime", "atl-manager.mjs");
-const project = fs.mkdtempSync(path.join(os.tmpdir(), "atl-daemon-"));
-fs.mkdirSync(path.join(project, ".git"), { recursive: true });
+
+// The deterministic-port contract is only observable when nothing already
+// listens on the hashed port: a foreign listener (a runner service, a socket
+// lingering from a sibling suite) legitimately sends the daemon to an
+// ephemeral port. Pick a project whose hashed port is actually free so the
+// assertions below test the contract instead of the environment.
+function portOccupied(port) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ port, host: "127.0.0.1" });
+    const done = (occupied) => { socket.destroy(); resolve(occupied); };
+    socket.once("connect", () => done(true));
+    socket.once("error", () => done(false));
+  });
+}
+
+const project = await (async function projectWithFreeDeterministicPort() {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const candidate = fs.mkdtempSync(path.join(os.tmpdir(), "atl-daemon-"));
+    fs.mkdirSync(path.join(candidate, ".git"), { recursive: true });
+    if (!await portOccupied(deterministicPort(canonicalRoot(candidate)))) return candidate;
+    fs.rmSync(candidate, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+  throw new Error("no temp project with a free deterministic port after 8 attempts");
+})();
 
 function run(args, extraEnv = {}) {
   return new Promise((resolve) => {
@@ -96,8 +119,19 @@ try {
   assert.equal(afterStop.alive, false, "owner must be gone after stop");
   saveState(project, loadState(project)); // revision bump, direct write
   assert.equal(hasWrittenState(), true, "bootstrap write after stop must succeed");
-  const revived = await ensureDaemon(project, { waitMs: 30000 });
-  assert.equal(revived.url, first.url, "the URL must be stable across daemon restarts");
+  // Callers that arrive while the owner is still starting serialize on the
+  // start lock. They must be told the owner was reused: a host that hears
+  // "fresh owner" retires every panel it holds for the project.
+  const revived = await Promise.all([
+    ensureDaemon(project, { waitMs: 30000 }),
+    ensureDaemon(project, { waitMs: 30000 }),
+    ensureDaemon(project, { waitMs: 30000 }),
+  ]);
+  for (const [index, status] of revived.entries()) {
+    assert.equal(status.url, first.url, `concurrent ensure ${index}: the URL must be stable across daemon restarts`);
+  }
+  assert.equal(revived.filter((status) => status.reused === false).length, 1, "exactly one concurrent ensure starts the owner");
+  assert.equal(revived.filter((status) => status.reused === true).length, revived.length - 1, "every caller that waited on the start lock must be told the owner was reused");
   await stopDaemon(project);
 
   console.log("PASS: one state owner per project — reuse, stable URL, lease gate, CLI self-heal, serialization, bootstrap fallback");

@@ -60,6 +60,7 @@ export function recordExecution(root,record) {
   const cleanTokens={input:integer(tokens.input),output:integer(tokens.output),cached_input:integer(tokens.cached_input),total:integer(tokens.total),source};
   if(source==='unknown'||cleanTokens.total===null)Object.assign(cleanTokens,{input:null,output:null,cached_input:null,total:null,source:'unknown'});
   const safe={id:record.id||hash(`${record.logPath}:${record.startedAt}`),taskId:record.taskId||null,draftId:record.draftId||null,role:record.role||'unknown',provider:record.provider||record.worker||'unknown',model:record.model||null,startedAt:record.startedAt||null,finishedAt:record.finishedAt||null,statusBefore:record.statusBefore||null,statusAfter:record.statusAfter||null,exitCode:record.exitCode??null,timedOut:Boolean(record.timedOut),tokens:cleanTokens,usage_source:source==='unknown'?'unknown':source,budget:record.budget?{...record.budget}:null,complexity:record.complexity||null,tier:record.tier||null,packetRevision:record.packetRevision||null,logPath:record.logPath||null};
+  if(record.leaseId)safe.leaseId=record.leaseId;
   if(record.providerFailure||record.failure)safe.failure=record.providerFailure||record.failure;
   const prior=executionRecords(root).filter(r=>r.id===safe.id).at(-1);
   if(prior&&JSON.stringify(prior)===JSON.stringify(safe))return prior;
@@ -116,7 +117,7 @@ export function executionReports(root,state,queues=[]) {
     const report=summarizeExecutions(sessions,{expectedSessions:task.execution_budget?.used||sessions.length});
     const changes=(state.log||[]).filter(event=>event.task===id&&['resource_budget','session_budget_increased'].includes(event.event));
     const decisions=report.timeline.map((row,index,ordered)=>({...row,modelChanged:index>0&&(row.provider!==ordered[index-1].provider||row.model!==ordered[index-1].model)}));
-    return [id,{...report,timeline:decisions,budget_changes:changes,route_changes:(state.log||[]).filter(event=>event.task===id&&['provider_quota_exhausted','provider_quota_failover'].includes(event.event)),current_budget:task.execution_budget||null,status:task.status}];
+    return [id,{...report,timeline:decisions,budget_changes:changes,route_changes:(state.log||[]).filter(event=>event.task===id&&['provider_quota_exhausted','provider_quota_failover','verification_model_escalated'].includes(event.event)),current_budget:task.execution_budget||null,status:task.status}];
   }));
   const queueReports=Object.fromEntries(queues.map(queue=>{
     const ids=new Set((queue.items||[]).map(item=>item.id));

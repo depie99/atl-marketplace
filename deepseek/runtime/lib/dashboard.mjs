@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
+import { testEvidence, verificationPolicy } from "./test-evidence.mjs";
 import { activeTasks, wakeActions } from "./render.mjs";
 import { paths, loadState, saveState, logEvent, transition } from "./state.mjs";
 import { AVATARS, NAMES, readFeed, post as feedPost } from "./feed.mjs";
@@ -15,6 +16,8 @@ import { applyDeterministicRoute, composeTask, importCandidates, normalizeDraftT
 import { loadQueue, queueAdd, queueIds, queueRemove, queueArchive, queueCreate, queuePause, queueRename, queueResume, queueSetActive } from "./queue.mjs";
 import { buildLaunchPlan, executeLaunchQueue, requestRunAbort, requestSessionInterrupt } from "./launch.mjs";
 import { unblockTask } from "./recovery.mjs";
+import { inspectHandoffChain } from "./handoffs.mjs";
+import { formatBlockerDiagnosis, formatHandoffActions, taskBlockerDetail } from "./task-diagnostics.mjs";
 import { addResourceToTask } from "./resources.mjs";
 import { submitFeedback } from "./feedback.mjs";
 import { intakeFromFiles, intakeFromAzure, intakeFromGitHub } from "./intake.mjs";
@@ -500,7 +503,19 @@ export function createDashboardSnapshot(root) {
   } catch {
     // State remains useful even if optional config is absent.
   }
-  const tasks = Object.values(state.tasks).sort(taskSort);
+  // Terminal diagnosis is a read-only projection. Keep it off state.json so
+  // legacy blockers can be enriched from bounded log tails without mutating
+  // the authoritative task record.
+  const tasks = Object.values(state.tasks).sort(taskSort).map((task) => {
+    if (task.status !== "blocked") return task;
+    const diagnosis = taskBlockerDetail(root, task);
+    const handoffs = (task.plan_depends_on || []).length ? inspectHandoffChain(root, task, state.tasks) : null;
+    return {
+      ...task,
+      blocker_diagnosis: diagnosis,
+      blocker_handoffs: handoffs?.actions || [],
+    };
+  });
   const counts = statusCounts(tasks);
   const active = activeTasks(state);
   const feed = readFeed(root, { n: 80 });
@@ -676,10 +691,15 @@ function renderTaskDetail(snapshot, selected, width, plain, scroll = 0, maxRows 
   ];
   if (task.blocker?.reason) {
     const recovery = task.assigned_worker || task.proposed_worker;
-    lines.push("", paint("RECOVERY · NEXT ACTION", "amber", plain), ...wrap(`${paint("blocked", "amber", plain)} · ${task.blocker.reason}`, inner));
+    lines.push("", paint("RECOVERY · WHY + NEXT ACTION", "amber", plain), ...wrap(`${paint("blocked", "amber", plain)} · ${task.blocker.reason}`, inner));
+    for (const line of formatBlockerDiagnosis(task.blocker_diagnosis || task.blocker)) lines.push(...wrap(paint(line, "muted", plain), inner));
+    if (task.blocker_handoffs?.length) {
+      lines.push("", paint("HANDOFFS", "amber", plain));
+      for (const line of formatHandoffActions(task.blocker_handoffs)) lines.push(...wrap(paint(line, "muted", plain), inner));
+    }
     lines.push(...wrap(recovery
-      ? `${paint("u", "amber", plain)} unblock → ${recovery}; then ${paint("x", "mint", plain)} queue → ${paint("l", "mint", plain)} run`
-      : `${paint("u", "amber", plain)} unblock → triage; then assign a worker before queueing`, inner));
+      ? `${paint("u", "amber", plain)} unblock → ${recovery}; then ${paint("x", "mint", plain)} queue → ${paint("l", "mint", plain)} run  ·  ${paint("w", "coral", plain)} full why`
+      : `${paint("u", "amber", plain)} unblock → triage; then assign a worker before queueing  ·  ${paint("w", "coral", plain)} full why`, inner));
   }
   if (task.resources?.length) {
     lines.push("", paint(`RESOURCES · ${task.resources.length}`, "mint", plain));
@@ -700,16 +720,14 @@ function renderTaskDetail(snapshot, selected, width, plain, scroll = 0, maxRows 
   if (task.blocker?.reason) {
     if (task.next_wake_at) lines.push(`${paint("wake", "faint", plain)} ${timeOf(task.next_wake_at)}`);
   }
-  if (task.completion_checks?.length) {
-    lines.push("", paint(`CHECKS · ${task.completion_checks.length}`, "faint", plain));
-    for (const check of task.completion_checks.slice(0, 8)) {
-      const evidence = task.evidence?.filter((entry) => entry.kind === "check" && entry.check === check) || [];
-      const pass = evidence.some((entry) => entry.result === "pass");
-      const fail = evidence.some((entry) => entry.result === "fail");
-      const icon = pass ? paint("✓", "mint", plain) : fail ? paint("×", "coral", plain) : paint("·", "amber", plain);
-      lines.push(` ${icon} ${truncate(check, Math.max(10, inner - 4))}`);
-    }
+  const verification = testEvidence(task, task.verification_revision, snapshot.root);
+  const evidencePolicy = verification.policy || verificationPolicy(snapshot.state, task);
+  lines.push("", paint("TEST EVIDENCE", "faint", plain),
+    ...wrap(`${verification.verified ? "Verified" : "Unverified"} | ${evidencePolicy === "allow" ? "Allow completion with evidence gaps" : "Block completion"}`, inner));
+  for (const check of verification.checks.slice(0, 8)) {
+    lines.push(...wrap(` ${check.status}: ${check.expected}`, inner));
   }
+  lines.push(...wrap(`Details: atl test-evidence ${task.id}`, inner));
   const notes = (task.evidence || []).filter((entry) => entry.kind === "note").slice(-2);
   if (notes.length) {
     lines.push("", paint("LATEST NOTES", "faint", plain));
@@ -1462,8 +1480,9 @@ function writeManagerConfig(root, config) {
 }
 
 const PROVIDER_WORKER_OPTIONS = [
-  { key: "c", label: "claude — run it through the Claude Code CLI", note: "Anthropic-compatible endpoints (Z.ai GLM, bigmodel.cn, any /api/anthropic)." },
-  { key: "x", label: "codex — run it through the Codex CLI", note: "OpenAI-compatible endpoints (Z.ai coding API, any /v4 chat endpoint)." },
+  { key: "c", worker: "claude", label: "claude — run it through the Claude Code CLI", note: "Anthropic-compatible endpoints (api.anthropic.com, Z.ai / bigmodel.cn /api/anthropic)." },
+  { key: "x", worker: "codex", label: "codex — run it through the Codex CLI", note: "OpenAI Responses wire endpoints (api.openai.com/v1 or explicit Responses gateways)." },
+  { key: "h", worker: "openai-http", label: "openai-http — direct OpenAI-compatible HTTP", note: "OpenAI Chat Completions relays (OpenRouter, Gemini, DeepSeek, Ollama, Z.ai coding API)." },
 ];
 
 export function scanSessions(root) {
@@ -1713,6 +1732,7 @@ export function renderQueueScreen(snapshot, ui, width, height, plain) {
       lines.push(`${mark} ${paint(String(index + 1), "faint", plain)} ${paint(item.taskId, "ink", plain)} ${statusLine(state, plain, true)} ${paint(`→ ${item.role || "-"}`, "faint", plain)} ${paint(`${item.provider.worker} · ${item.provider.model || "provider default"} · ${item.provider.auth}`, "violet", plain)}`);
       lines.push(`    ${truncate(item.title, Math.max(10, inner - 4))}`);
       for (const b of item.blockers) lines.push(`    ${paint(`BLOCKED: ${truncate(b, Math.max(10, inner - 12))}`, "coral", plain)}`);
+      for (const line of (item.diagnosis_lines || []).slice(0, 2)) lines.push(...wrap(`    ${paint(line, "amber", plain)}`, inner));
     });
     lines.push("", paint("d remove highlighted · l launch preview · gate states refresh live · Esc back", "muted", plain));
   }
@@ -1734,6 +1754,7 @@ export function renderLaunchPreviewScreen(ui, width, height, plain) {
       lines.push(paint(`  ws: ${truncate(item.workspace || item.workspaceNote || "-", inner - 6)} · logs: ${item.sessionLogs}`, "faint", plain));
       if (item.command) lines.push(paint(`  cmd: ${truncate(item.command, inner - 6)}`, "faint", plain));
       for (const b of item.blockers) lines.push(...wrap(paint(`  BLOCKED: ${b}`, "coral", plain), inner));
+      for (const line of item.diagnosis_lines || []) lines.push(...wrap(paint(`  ${line}`, "amber", plain), inner));
     }
     lines.push("");
     lines.push(paint(`Press Enter / y to run now:  ${plan.confirmCommand}`, "mint", plain));
@@ -2302,11 +2323,13 @@ export async function runDashboard(root, { once = false, plain = false } = {}) {
         ui.notice = task ? `${task.id} is ${task.status}; only blocked tasks need recovery.` : "Select a task first.";
         return;
       }
+      const firstAction = task.blocker_diagnosis?.next_actions?.[0];
+      const exact = firstAction?.command ? ` Exact command: ${firstAction.command}` : firstAction?.model ? ` Exact route: ${firstAction.provider || "provider"}/${firstAction.model}` : "";
       ui.editor = newEditor({
         kind: "recovery",
         taskId: task.id,
         title: `Resolve blocker for ${task.id}`,
-        hint: `Blocker: ${task.blocker?.reason || "No blocker reason recorded."} Write what changed or what approval/input is now available. This note is required before ATL reopens the task.`,
+        hint: `Blocker: ${task.blocker?.reason || "No blocker reason recorded."}${task.blocker_diagnosis?.detail ? ` What happened: ${task.blocker_diagnosis.detail}` : ""}${firstAction ? ` Next: ${firstAction.instruction}${exact}` : ""} Write what changed or what approval/input is now available. This note is required before ATL reopens the task.`,
         multiline: true,
       });
     };
@@ -2449,12 +2472,16 @@ export async function runDashboard(root, { once = false, plain = false } = {}) {
       const f = flow.fields;
       try {
         if (!f.id || !f.base_url || !f.api_key) throw new Error("The form is incomplete — name, base URL, and API key are required.");
-        const wireProblems = wireMismatches(f.worker || "claude", f.base_url);
+        const template = templateById(f.template);
+        const protocol = f.protocol || template?.protocol || "custom";
+        const wire = f.wire || template?.wire || "";
+        const wireProblems = wireMismatches(f.worker || "claude", f.base_url, { protocol, wire });
         if (wireProblems.length) throw new Error(`This provider cannot work as configured — ${wireProblems.join("; ")}`);
         const registry = loadUserProviders();
-        const template = templateById(f.template);
         upsertProvider(registry, f.id, {
           label: template && template.id !== "custom" ? template.label : f.id,
+          protocol,
+          wire,
           worker: f.worker || "claude",
           base_url: f.base_url,
           api_key: f.api_key,
@@ -2511,6 +2538,10 @@ export async function runDashboard(root, { once = false, plain = false } = {}) {
             const template = PROVIDER_TEMPLATES[flow.templateIndex] || PROVIDER_TEMPLATES[0];
             flow.fields.template = template.id;
             flow.fields.worker = template.worker;
+            flow.fields.protocol = template.protocol || "custom";
+            flow.fields.wire = template.wire || "";
+            const workerIdx = PROVIDER_WORKER_OPTIONS.findIndex((opt) => opt.worker === template.worker);
+            flow.workerIndex = workerIdx >= 0 ? workerIdx : 0;
             flow.step = "name";
             providerWizardTextField(flow);
           }
@@ -2518,7 +2549,7 @@ export async function runDashboard(root, { once = false, plain = false } = {}) {
           if (name === "up" || name === "k") flow.workerIndex = Math.max(0, flow.workerIndex - 1);
           else if (name === "down" || name === "j") flow.workerIndex = Math.min(PROVIDER_WORKER_OPTIONS.length - 1, flow.workerIndex + 1);
           else if (name === "return") {
-            flow.fields.worker = PROVIDER_WORKER_OPTIONS[flow.workerIndex]?.key === "x" ? "codex" : "claude";
+            flow.fields.worker = PROVIDER_WORKER_OPTIONS[flow.workerIndex]?.worker || "claude";
             flow.step = "base";
             providerWizardTextField(flow);
           }

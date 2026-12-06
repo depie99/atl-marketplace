@@ -108,7 +108,6 @@ export function defaultMyTasksSettings(azure = {}) {
     startup_mode: "runtime",
     schedule_on: true,
     interval_minutes: 15,
-    assignment_scope: "mine",
     projects: connectedProject ? [connectedProject] : [],
   };
 }
@@ -118,7 +117,6 @@ function normalizeSettings(value, defaults = defaultMyTasksSettings()) {
   const interval = Number(merged.interval_minutes);
   merged.interval_minutes = Number.isSafeInteger(interval) ? Math.min(1440, Math.max(1, interval)) : 15;
   merged.enabled = merged.enabled === true;
-  merged.assignment_scope = merged.assignment_scope === "project" ? "project" : "mine";
   merged.startup_mode = merged.startup_mode === "windows" ? "windows" : "runtime";
   merged.schedule_on = merged.schedule_on !== false;
   merged.projects = Array.isArray(merged.projects)
@@ -269,10 +267,9 @@ export function stripWorkItemHtml(html) {
 
 // ---------- fetch
 
-export function buildMyTasksWiql(project, assignmentScope = "mine") {
+export function buildMyTasksWiql(project) {
   const safe = String(project).replace(/'/g, "''");
-  const assignmentClause = assignmentScope === "project" ? "" : " AND [System.AssignedTo] = @Me";
-  return `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = '${safe}'${assignmentClause}`;
+  return `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = '${safe}' AND [System.AssignedTo] = @Me`;
 }
 
 export async function fetchMyTasksIdentity(cfg, { token, requestImpl = requestJson } = {}) {
@@ -336,13 +333,13 @@ export function normalizeMyWorkItem(workItem, { connection, project, stateCatego
 // One project = WIQL id list → chunked batch fetch (no 100-item cap) → per-type
 // state categories → open-only records. Throws (typed) only when the whole
 // project read fails; optional missing fields never fail an item.
-export async function fetchProjectMyWorkItems(cfg, project, { token, requestImpl = requestJson, statesCache = {}, identity = null, assignmentScope = "mine", onStatesCache = null } = {}) {
+export async function fetchProjectMyWorkItems(cfg, project, { token, requestImpl = requestJson, statesCache = {}, identity = null, onStatesCache = null } = {}) {
   const base = collectionBase(cfg);
   const headers = azureHeaders(token);
   const tls = { allowUntrusted: cfg.tls_allow_untrusted === true };
   try {
     const query = await requestImpl(`${base}/${encodeURIComponent(project)}/_apis/wit/wiql?api-version=${MY_TASKS_API_VERSION}`, {
-      method: "POST", headers, body: { query: buildMyTasksWiql(project, assignmentScope) }, ...tls,
+      method: "POST", headers, body: { query: buildMyTasksWiql(project) }, ...tls,
     });
     const ids = (query.data?.workItems || []).map((entry) => entry.id).filter((id) => Number.isSafeInteger(id));
     if (!ids.length) return { records: [], excluded: 0, states_cache: { ...statesCache }, relations: { ok: true } };
@@ -390,7 +387,6 @@ export async function fetchProjectMyWorkItems(cfg, project, { token, requestImpl
       throw error;
     }
     const cache = { ...statesCache };
-    const refreshedTypes = new Set();
     const records = [];
     let excluded = 0;
     for (const item of items) {
@@ -400,22 +396,17 @@ export async function fetchProjectMyWorkItems(cfg, project, { token, requestImpl
       // normalized unknown categories to "inprogress" (Done items showed as In
       // Progress). Fresh values win; the cache only covers states the server's
       // response does not mention.
-      if (!refreshedTypes.has(type)) {
-        const fresh = await fetchProjectStates(cfg, project, type, { token, requestImpl });
-        cache[type] = { ...(cache[type] || {}), ...fresh };
-        onStatesCache?.(type, cache[type]);
-        refreshedTypes.add(type);
-      }
+      const fresh = await fetchProjectStates(cfg, project, type, { token, requestImpl });
+      cache[type] = { ...(cache[type] || {}), ...fresh };
+      onStatesCache?.(type, cache[type]);
       const category = cache[type]?.[state] || "inprogress";
       // Keep completed work visible so the dashboard can distinguish it from
       // active assignments. Removed items remain excluded from the list.
       if (!VISIBLE_CATEGORIES.has(category)) { excluded += 1; continue; }
       // Assignment was already matched server-side with @Me; this guards the
       // identity comparison by Azure id, never by display name.
-      const assignedToMe = Boolean(identity?.id && String(item.fields?.["System.AssignedTo"]?.id || "") === String(identity.id));
-      if (assignmentScope !== "project" && identity?.id && item.fields?.["System.AssignedTo"]?.id && !assignedToMe) { excluded += 1; continue; }
-      const record = normalizeMyWorkItem(item, { connection: myTasksConnectionKey(cfg), project, stateCategory: category });
-      records.push(assignmentScope === "project" ? { ...record, assigned_to_me: assignedToMe } : record);
+      if (identity?.id && item.fields?.["System.AssignedTo"]?.id && String(item.fields["System.AssignedTo"].id) !== String(identity.id)) { excluded += 1; continue; }
+      records.push(normalizeMyWorkItem(item, { connection: myTasksConnectionKey(cfg), project, stateCategory: category }));
     }
     return { records, excluded, states_cache: cache, relations: relationsError ? { ok: false, error: relationsError } : { ok: true } };
   } catch (error) {
@@ -477,7 +468,7 @@ export async function runMyTasksCheck(root, { settings, token, cfg, requestImpl 
     const prior = store.projects[project] || {};
     try {
       const result = await fetchProjectMyWorkItems(cfg, project, {
-        token, requestImpl, identity, assignmentScope: settings.assignment_scope,
+        token, requestImpl, identity,
         statesCache: store.states_cache[project] || {},
         onStatesCache: (type, map) => { store.states_cache[project] = { ...(store.states_cache[project] || {}), [type]: map }; },
       });
@@ -517,12 +508,15 @@ export async function runMyTasksCheck(root, { settings, token, cfg, requestImpl 
 
 // ---------- scheduler engine (owned by the control plane server process)
 
-export function createMyTasksEngine(root, { token: tokenProvider = null, requestImpl = requestJson, readConfig = null, now = () => new Date(), intervalMs = 60_000, onSynced = () => {} } = {}) {
+export function createMyTasksEngine(root, { token: tokenProvider = null, connection = null, requestImpl = requestJson, readConfig = null, now = () => new Date(), intervalMs = 60_000, onSynced = () => {} } = {}) {
   let timer = null;
   let active = null; // in-flight run → a manual request during it joins, never doubles
   const readSettings = () => readMyTasksSettings(root, { readConfig });
   const azureCfg = () => (readConfig ? readConfig(root) : readManagerConfigFile(root))?.intake?.azure || {};
-  const resolveToken = async () => (tokenProvider ? await tokenProvider() : process.env[azureCfg().token_env || "AZDO_PAT"]);
+  const resolveConnection = connection || (async () => {
+    const cfg = azureCfg();
+    return { cfg, token: tokenProvider ? await tokenProvider() : process.env[cfg.token_env || "AZDO_PAT"] };
+  });
   const dueAt = (settings, store, at) => {
     if (!settings.enabled || !settings.schedule_on || store.runs.paused) return null;
     // A transient failure replaces the normal polling interval with its
@@ -546,9 +540,9 @@ export function createMyTasksEngine(root, { token: tokenProvider = null, request
     try {
       const settings = readSettings();
       if (!settings.projects.length) throw new Error("Select at least one project before checking.");
-      const token = await resolveToken();
+      const { cfg, token } = await resolveConnection();
       if (!token) { const error = new Error("No Azure connection token is available. Connect from Issue sources or My Tasks setup."); error.code = "ATL_MYTASKS_AUTH"; throw error; }
-      const result = await runMyTasksCheck(root, { settings, token, cfg: azureCfg(), requestImpl, now: at, reason, runId: runIdValue });
+      const result = await runMyTasksCheck(root, { settings, token, cfg, requestImpl, now: at, reason, runId: runIdValue });
       try { onSynced(); } catch { /* review scheduling never fails the Azure sync */ }
       return { run_id: result.id, joined: false, status: result.status, summary: result.summary };
     } finally {
@@ -571,13 +565,16 @@ export function createMyTasksEngine(root, { token: tokenProvider = null, request
       store.runs.paused = null;
       writeMyTasksStore(root, store);
     },
-    async projects() {
-      const token = await resolveToken();
+    async projects(resolved = null) {
+      const { cfg, token } = resolved || await resolveConnection();
       if (!token) { const error = new Error("No Azure connection token is available."); error.code = "ATL_MYTASKS_AUTH"; throw error; }
-      const cfg = azureCfg();
-      const response = await requestImpl(`${collectionBase(cfg)}/_apis/projects?api-version=${MY_TASKS_API_VERSION}`, { headers: azureHeaders(token), allowUntrusted: cfg.tls_allow_untrusted === true });
-      const identity = await fetchMyTasksIdentity(cfg, { token, requestImpl });
-      return { identity, projects: (response.data?.value || []).map((project) => ({ id: project.id, name: project.name, state: project.state })) };
+      const [identity, response] = await Promise.allSettled([
+        fetchMyTasksIdentity(cfg, { token, requestImpl }),
+        requestImpl(`${collectionBase(cfg)}/_apis/projects?api-version=${MY_TASKS_API_VERSION}`, { headers: azureHeaders(token), allowUntrusted: cfg.tls_allow_untrusted === true }),
+      ]);
+      if (identity.status === "rejected") throw classifyError(identity.reason);
+      if (response.status === "rejected") throw classifyError(response.reason);
+      return { identity: identity.value, projects: (response.value.data?.value || []).map((project) => ({ id: project.id, name: project.name, state: project.state })) };
     },
     status() {
       const settings = readSettings();
@@ -598,17 +595,11 @@ export function createMyTasksEngine(root, { token: tokenProvider = null, request
     },
     items() {
       const store = readMyTasksStore(root);
-      const scope = readSettings().assignment_scope;
-      const records = Object.values(store.records)
-        .filter(record => scope === "project" || record.assigned_to_me !== false)
-        .map(record => ({ ...record }));
+      const records = Object.values(store.records).map((record) => ({ ...record }));
       records.sort((left, right) => (left.priority ?? 99) - (right.priority ?? 99) || new Date(right.changed_at || 0) - new Date(left.changed_at || 0));
       return { items: records, projects: store.projects, connection: store.connection, generated_at: now().toISOString() };
     },
-    item(key) {
-      const record = readMyTasksStore(root).records[String(key)];
-      return readSettings().assignment_scope === "mine" && record?.assigned_to_me === false ? null : record || null;
-    },
+    item(key) { return readMyTasksStore(root).records[String(key)] || null; },
     check,
     async tick(at = now()) {
       const moment = at instanceof Date ? at : new Date(at);

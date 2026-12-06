@@ -55,13 +55,14 @@ try {
   assert.equal(report.actionCards, true, 'action-card capability is reported honestly');
   const client = fs.readFileSync(path.join(repo, 'plugins/deepseek-client.mjs'), 'utf8');
   assert.match(client, /sidebarRightTabs\.register/);
-  // The marketplace bundle carries the dock fork tracked by
-  // depie99/atl-marketplace#16: views render through the page-scoped
-  // /api/atl/view route instead of the source tree's /api/atl/request poller.
-  // Assert the shipped contract, not the ATL main one, so a sync cannot drop
-  // the dock silently.
-  assert.match(client, /api\/atl\/view/);
-  assert.match(client, /plugins\.bundle\.config/);
+  assert.match(client, /api\/atl\/request/);
+  assert.match(client, /setTimeout\(refresh, 5000\)/, 'the native task tab refreshes its live task list');
+  assert.match(client, /atl-marketplace#16[\s\S]*not ported/, 'the source records that the marketplace dock was superseded');
+  assert.doesNotMatch(client, /sidebarRight\.openTab|atl-work/, 'no Control Plane iframe dock is registered inside DSH chrome');
+  assert.match(client, /@depie99\/atl-plugin\/tasks/, 'the host-native tasks tab remains the sidebar surface');
+  assert.match(client, /conversation\.chat\.assistant-actions/, 'the per-message action registers into the Chat action row');
+  assert.match(client, /api\/plan\/conversation-capture/, 'Send to ATL calls the capture route');
+  assert.match(client, /Send to ATL/, 'the action is labelled in the message row');
 
   // 2. Command handlers route through the shared bridge with the host registry
   //    as the project source — no second registry.
