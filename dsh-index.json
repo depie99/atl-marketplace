@@ -13,11 +13,11 @@
       "versions": [
         {
           "version": "0.6.25",
-          "publishTimestamp": 1796584711,
+          "publishTimestamp": 1796585275,
           "source": {
             "type": "git",
             "url": "https://github.com/depie99/atl-marketplace",
-            "commit": "c3613fd171788db146143383f45de0fcb7ec17f9",
+            "commit": "95bb38be5ea1bd28ee8c3724145e069242f6621e",
             "path": "deepseek"
           },
           "engines": {
