@@ -24,7 +24,7 @@ DSH owns the sidebar, conversations, and sessions. The Overnight view uses
 the bundled runtime's batch controls and reports the state recorded by ATL.
 
 <!-- generated:release-summary:start -->
-DeepSeek release: **0.6.26** (ATL commit `5dec06c`, marketplace commit `623b09a`,
+DeepSeek release: **0.6.27** (ATL commit `0ad9c1a`, marketplace commit `003535a`,
 `engines.dsh`: `>=0.2.2-rc.1 <0.3.0`), with an embedded Control Plane whose workspace reopens
 automatically after tab switches and reloads, remembers workspaces as one-click
 chips, keeps unsubmitted drafts alive, recovers from a dead control plane, and idles
