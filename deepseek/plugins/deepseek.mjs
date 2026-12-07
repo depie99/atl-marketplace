@@ -10,7 +10,7 @@ export const name = 'agent-trust-ladder';
 // hard dependency that leaves the entry pending when absent, and this package
 // still declares support for profiles that have no web surfaces at all. The
 // optional host services (commands, jobs, approval, directoryPicker,
-// workspaceRegistry, actionCards) are read through the reflector in
+// workspaceRegistry, actionCards) are therefore read through the reflector in
 // deepseek-host.mjs, which degrades to tool-only instead of blocking load.
 export const inject = ['tools'];
 // DSH's enforced schema subset omits numeric/item bounds. The shared host
