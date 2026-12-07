@@ -1,10 +1,10 @@
 {
   "format": 3,
-  "version": "0.6.27",
+  "version": "0.6.28",
   "runtimeVersion": "0.2.0",
-  "commit": "0ad9c1a",
+  "commit": "9f1f126",
   "content": {
-    "sha256": "2e40676a7156787d30fd502505d2beba75769eba4da842e32cb9e5d267b5a5ef",
+    "sha256": "e3d7b9a85b656aad5de7123563bdcecf69e2d6ef0f5af1a71f72fb1f927ca70b",
     "files": {
       "runtime/README.md": "ff507fbcc7362f7fc59d7f98e1805ad36a0d99fbf20deff726407c5f7a51a422",
       "runtime/assets/atl-logo.svg": "1c12870ee9b3e90ea07dde99510d498c841d7a97c760d588a2a616237de13861",
@@ -577,7 +577,7 @@
       "plugins/deepseek-client.mjs": "42f5e6be240f51cc1c9fd89535465f28fb0b5d3b53ab2ae643dc2d6dfd71d95e",
       "plugins/deepseek-frame.mjs": "13b64ec842002fef1f6dbc1e726a31dbd225a6854ee6588411eabd0db7d104f4",
       "plugins/deepseek-host.mjs": "cf0b6eb227489dccdca441d8474bdcabf0c292e9e017a5f9662ade3d36ee87b0",
-      "plugins/deepseek-panel.mjs": "b13e684106aeb7d992cb53b29538804a1917ceb924347e39ebf788d96820e1c5",
+      "plugins/deepseek-panel.mjs": "d3dbd244d33532737212f6e7ab584e5f8040d35c8d82d7d22e867c0e4ca6bd98",
       "plugins/deepseek.mjs": "01ccecbb9df980a5243770bdcf779973df9bfde1a19a1243b5e2be28d4530f94",
       "plugins/panel-entry.mjs": "db3965a2a5c0310ad05180d6dbd11b0ed7bcc788144bcd9901f0f03b5e80bee5",
       "plugins/panel-template.html": "2057307c10bb73e01b53d6ec53b970a4f754baf6ec005442ab3db55d8260a3ec",
