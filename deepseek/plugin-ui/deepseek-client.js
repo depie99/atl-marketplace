@@ -38,6 +38,12 @@ module.exports = __toCommonJS(deepseek_client_exports);
 var import_react = __toESM(require("react"), 1);
 var h = import_react.default.createElement;
 var PANEL = "atl-control-plane";
+var SURFACE_LABELS = [
+  ["controlPlane", "Control Plane panel", "Sidebar entry and the embedded Control Plane."],
+  ["tasksTab", "Task tab", "ATL Tasks tab in the right sidebar."],
+  ["sendToAtl", "Send to ATL", "Per-message action that captures a draft."],
+  ["approvalCard", "Approval card", "Owner-approval action card inside chat."]
+];
 var inject = ["slots", "layout", "sidebarRightTabs"];
 function optionalClientService(ctx, name) {
   if (!ctx) return void 0;
@@ -153,16 +159,35 @@ function AtlConfig(ctx) {
   const [workspaces, setWorkspaces] = (0, import_react.useState)([]);
   const [workspaceNote, setWorkspaceNote] = (0, import_react.useState)("");
   const [workspaceSaving, setWorkspaceSaving] = (0, import_react.useState)(false);
+  const [surfaces, setSurfaces] = (0, import_react.useState)({});
+  const [surfacesNote, setSurfacesNote] = (0, import_react.useState)("");
+  const [surfacesSaving, setSurfacesSaving] = (0, import_react.useState)(false);
   (0, import_react.useEffect)(() => {
     const controller = new AbortController();
     fetch(new URL("api/atl/settings", document.baseURI), { signal: controller.signal }).then((response) => response.ok ? response.json() : Promise.reject(new Error(`Settings unavailable (${response.status})`))).then((result) => {
       setWorkspace(result.defaultWorkspace || "");
       setWorkspaces(result.workspaces || []);
+      setSurfaces(result.surfaces || {});
     }).catch((error) => {
       if (error.name !== "AbortError") setWorkspaceNote(error.message);
     });
     return () => controller.abort();
   }, []);
+  const saveSurfaces = async () => {
+    setSurfacesSaving(true);
+    setSurfacesNote("");
+    try {
+      const response = await fetch(new URL("api/atl/settings", document.baseURI), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ surfaces }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || `Could not save the surfaces (${response.status})`);
+      setSurfaces(result.surfaces || surfaces);
+      setSurfacesNote("Saved. Reload DSH to apply.");
+    } catch (error) {
+      setSurfacesNote(error.message);
+    } finally {
+      setSurfacesSaving(false);
+    }
+  };
   const saveWorkspace = async () => {
     setWorkspaceSaving(true);
     setWorkspaceNote("");
@@ -225,9 +250,26 @@ function AtlConfig(ctx) {
   return h(
     "section",
     { style: { padding: 20, color: "inherit" } },
-    h("h2", null, "ATL Control Plane"),
-    h("p", null, "Open the embedded workspace to manage your work."),
-    h("button", { type: "button", onClick: () => ctx.layout.selectPanel(PANEL) }, "Open Control Plane"),
+    h("h2", null, "ATL plugin"),
+    h("p", null, "Choose which ATL surfaces appear in this host. Everything is off until you enable it; the plugin tools and slash commands stay available."),
+    h(
+      "fieldset",
+      { style: { border: "1px solid color-mix(in srgb, currentColor 18%, transparent)", borderRadius: 8, padding: 12, margin: "0 0 16px" } },
+      h("legend", null, "Surfaces"),
+      ...SURFACE_LABELS.map(([key, label, detail]) => h(
+        "label",
+        { key, style: { display: "flex", gap: 8, alignItems: "flex-start", padding: "4px 0" } },
+        h("input", { type: "checkbox", checked: surfaces[key] === true, onChange: (event) => setSurfaces((old) => ({ ...old, [key]: event.target.checked })) }),
+        h("span", null, h("strong", null, label), h("span", { style: { display: "block", fontSize: 12, opacity: 0.75 } }, detail))
+      )),
+      h(
+        "div",
+        { style: { display: "flex", gap: 8, alignItems: "center", marginTop: 8 } },
+        h("button", { type: "button", onClick: saveSurfaces, disabled: surfacesSaving, style: { padding: "8px 14px" } }, surfacesSaving ? "Saving\u2026" : "Save surfaces"),
+        surfacesNote ? h("p", { role: "status" }, surfacesNote) : null
+      )
+    ),
+    surfaces.controlPlane === true ? h("button", { type: "button", onClick: () => ctx.layout.selectPanel(PANEL) }, "Open Control Plane") : null,
     h("h3", null, "Default workspace"),
     h("p", null, "Which workspace the ATL panel opens. Drawn from the host workspace registry."),
     h(
@@ -453,13 +495,31 @@ function registerSendToAtl(ctx) {
     order: 30
   }, SendToAtlAction));
 }
+async function readSettings() {
+  try {
+    const response = await fetch(new URL("api/atl/settings", document.baseURI));
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+function registerSurfaces(ctx, surfaces = {}) {
+  if (surfaces.controlPlane === true) {
+    ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: PANEL }, AtlPanel));
+    ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({ name: "sidebar.panellist", id: PANEL, order: 15, label: () => "ATL" }, ({ size = 20 }) => h("span", { "aria-hidden": true, style: { fontSize: size, fontWeight: 700 } }, "\u25C7")));
+  }
+  if (surfaces.tasksTab === true) {
+    ctx.effect(() => ctx.sidebarRightTabs.register({ id: "@depie99/atl-plugin/tasks", kind: "atl-tasks", title: () => "ATL Tasks" }));
+    ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({ name: "sidebar.right.pane.tab", key: "@depie99/atl-plugin/tasks" }, () => AtlTasksTab(ctx)));
+  }
+  if (surfaces.sendToAtl === true) registerSendToAtl(ctx);
+  if (surfaces.approvalCard === true) registerApprovalCard(ctx);
+}
 function apply(ctx) {
-  registerApprovalCard(ctx);
-  registerSendToAtl(ctx);
-  ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: PANEL }, AtlPanel));
-  ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({ name: "sidebar.panellist", id: PANEL, order: 15, label: () => "ATL" }, ({ size = 20 }) => h("span", { "aria-hidden": true, style: { fontSize: size, fontWeight: 700 } }, "\u25C7")));
-  ctx.effect(() => ctx.sidebarRightTabs.register({ id: "@depie99/atl-plugin/tasks", kind: "atl-tasks", title: () => "ATL Tasks" }));
-  ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({ name: "sidebar.right.pane.tab", key: "@depie99/atl-plugin/tasks" }, () => AtlTasksTab(ctx)));
   ctx.slots.inject("plugins.bundle.config", () => ctx.slots.register({ name: "plugins.bundle.config", key: "@depie99/atl-plugin" }, () => AtlConfig(ctx)));
+  void readSettings().then((settings) => {
+    if (settings) registerSurfaces(ctx, settings.surfaces || {});
+  });
 }
 return module.exports;}});
