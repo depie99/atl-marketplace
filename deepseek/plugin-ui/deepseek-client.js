@@ -2688,7 +2688,7 @@ function AtlConfig(ctx) {
   );
 }
 function AtlTasksTab(ctx) {
-  const nativePanel = ctx.panel;
+  const nativePanel = optionalClientService(ctx, "panel");
   const [state, setState] = (0, import_react2.useState)({ loading: true, error: "", tasks: [] });
   (0, import_react2.useEffect)(() => {
     let stopped = false, timer = null, failures = 0, panelId = nativePanel?.id || null, refreshing = false;
@@ -2840,15 +2840,23 @@ async function captureMessage({ sessionId, messageId, kind, text }) {
   if (!payload.ok) throw new Error(payload.error || "ATL capture was refused.");
   return payload;
 }
+var CAPTURE_KINDS = [["plan", "Standard spec"], ["task", "Quick task"], ["investigate", "Bug investigation"], ["verify", "Verification"]];
+var captureIcon = h2(
+  "svg",
+  { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
+  h2("path", { d: "M6 2.5h4.2L13 5.3v6.2a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z" }),
+  h2("path", { d: "M10.2 2.5v2.8H13" }),
+  h2("path", { d: "M7 8.4 10.6 4.8M8.2 4.8h2.6v2.6" })
+);
 function SendToAtlAction({ sessionId, messageId, useChat }) {
-  const [kind, setKind] = (0, import_react2.useState)("plan");
+  const [open, setOpen] = (0, import_react2.useState)(false);
   const [busy, setBusy] = (0, import_react2.useState)(false);
-  const [result, setResult] = (0, import_react2.useState)(null);
+  const [note, setNote] = (0, import_react2.useState)("");
   const [error, setError] = (0, import_react2.useState)("");
   const text = typeof useChat === "function" ? useChat((snapshot) => {
     for (const node of snapshot.nodes.values()) {
-      const id2 = node.messageId || node.data?.messageId || node.data?.finalNode?.messageId;
-      if (id2 !== messageId) continue;
+      const id = node.messageId || node.data?.messageId || node.data?.finalNode?.messageId;
+      if (id !== messageId) continue;
       const blocks = node.data?.blocks || node.blocks;
       if (!Array.isArray(blocks)) continue;
       return blocks.filter((block) => block.kind === "text").map((block) => block.text).join("\n\n").trim();
@@ -2856,34 +2864,50 @@ function SendToAtlAction({ sessionId, messageId, useChat }) {
     return "";
   }) : "";
   if (!text) return null;
-  const send = async () => {
+  const send = async (kind) => {
+    setOpen(false);
     setBusy(true);
     setError("");
-    setResult(null);
+    setNote("");
     try {
-      setResult(await captureMessage({ sessionId, messageId, kind, text }));
+      const result = await captureMessage({ sessionId, messageId, kind, text });
+      setNote(result.existed ? "Already saved" : "Saved");
     } catch (failure) {
       setError(failure.message);
     } finally {
       setBusy(false);
     }
   };
-  const id = `atl-capture-${messageId}`;
+  const iconButton = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 26, height: 26, padding: 0, border: 0, borderRadius: 6, background: "transparent", color: "inherit", cursor: busy ? "progress" : "pointer", opacity: busy ? 0.4 : 0.72 };
   return h2(
     "span",
-    { style: { display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" } },
-    h2("label", { htmlFor: id, style: { fontSize: 12, opacity: 0.75 } }, "Send to ATL"),
-    h2(
-      "select",
-      { id, value: kind, onChange: (event) => setKind(event.target.value), disabled: busy, style: { padding: "2px 6px", border: "1px solid currentColor", borderRadius: 6, background: "transparent", color: "inherit", font: "inherit", fontSize: 12 } },
-      h2("option", { value: "plan" }, "Standard spec"),
-      h2("option", { value: "task" }, "Quick task"),
-      h2("option", { value: "investigate" }, "Bug investigation"),
-      h2("option", { value: "verify" }, "Verification")
-    ),
-    h2("button", { type: "button", onClick: send, disabled: busy, style: { border: "1px solid currentColor", borderRadius: 6, padding: "2px 8px", background: "transparent", color: "inherit", cursor: busy ? "progress" : "pointer", fontSize: 12 } }, busy ? "Sending\u2026" : "Send"),
-    result ? h2("span", { role: "status", style: { fontSize: 12, opacity: 0.8 } }, result.existed ? `Draft ${result.draft.id} already exists` : `Created draft ${result.draft.id}`) : null,
-    error ? h2("span", { role: "alert", style: { fontSize: 12, color: "#c44" } }, error) : null
+    { style: { position: "relative", display: "inline-flex", alignItems: "center", gap: 6 } },
+    h2("button", {
+      type: "button",
+      "aria-label": "Send to ATL",
+      "aria-haspopup": "menu",
+      "aria-expanded": open,
+      title: "Send this answer to ATL",
+      disabled: busy,
+      onClick: () => setOpen((value) => !value),
+      onKeyDown: (event) => {
+        if (event.key === "Escape") setOpen(false);
+      },
+      style: iconButton
+    }, busy ? h2("span", { style: { fontSize: 11 } }, "\u2026") : captureIcon),
+    open ? h2("div", {
+      role: "menu",
+      "aria-label": "Send to ATL target",
+      style: { position: "absolute", bottom: "calc(100% + 6px)", left: 0, minWidth: 168, padding: 4, border: "1px solid color-mix(in srgb, currentColor 22%, transparent)", borderRadius: 8, background: "Canvas", color: "CanvasText", boxShadow: "0 8px 24px rgba(0, 0, 0, 0.18)", zIndex: 30 }
+    }, ...CAPTURE_KINDS.map(([value, label]) => h2("button", {
+      key: value,
+      role: "menuitem",
+      type: "button",
+      onClick: () => send(value),
+      style: { display: "block", width: "100%", textAlign: "start", padding: "6px 10px", border: 0, borderRadius: 6, background: "transparent", color: "inherit", font: "inherit", fontSize: 12, cursor: "pointer" }
+    }, label))) : null,
+    note ? h2("span", { role: "status", style: { fontSize: 11, opacity: 0.7 } }, note) : null,
+    error ? h2("span", { role: "alert", title: error, style: { fontSize: 11, color: "#c44", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, "Failed") : null
   );
 }
 function registerSendToAtl(ctx) {
@@ -2903,6 +2927,21 @@ function readSettings() {
     return null;
   }
 }
+function registerTasksOpener(ctx) {
+  const sidebar = optionalClientService(ctx, "sidebarRight");
+  if (!sidebar || typeof sidebar.openTab !== "function") return;
+  const style = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 26, height: 26, padding: 0, border: 0, borderRadius: 6, background: "transparent", color: "inherit", cursor: "pointer", opacity: 0.72 };
+  const icon = h2(
+    "svg",
+    { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
+    h2("path", { d: "M3 4h10M3 8h10M3 12h6" })
+  );
+  ctx.slots.inject("conversation.input.left", () => ctx.slots.register({
+    name: "conversation.input.left",
+    id: "@depie99/atl-plugin/tasks-opener",
+    order: 30
+  }, () => h2("button", { type: "button", "aria-label": "Open ATL Tasks", title: "Open the ATL Tasks tab", onClick: () => sidebar.openTab("atl-tasks"), style }, icon)));
+}
 function registerSurfaces(ctx, surfaces = {}) {
   if (surfaces.controlPlane === true) {
     ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: PANEL }, AtlPanel));
@@ -2911,6 +2950,7 @@ function registerSurfaces(ctx, surfaces = {}) {
   if (surfaces.tasksTab === true) {
     ctx.effect(() => ctx.sidebarRightTabs.register({ id: "@depie99/atl-plugin/tasks", kind: "atl-tasks", title: () => "ATL Tasks" }));
     ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({ name: "sidebar.right.pane.tab", key: "@depie99/atl-plugin/tasks" }, () => AtlTasksTab(ctx)));
+    registerTasksOpener(ctx);
   }
   if (surfaces.sendToAtl === true) registerSendToAtl(ctx);
   if (surfaces.approvalCard === true) registerApprovalCard(ctx);
