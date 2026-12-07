@@ -1,10 +1,10 @@
 {
   "format": 3,
-  "version": "0.6.29",
+  "version": "0.6.30",
   "runtimeVersion": "0.2.0",
-  "commit": "d3cefd9",
+  "commit": "2dd6d63",
   "content": {
-    "sha256": "a1482acd8b54fd30efbcc1ad94e21bd34a84cd811e89e93dddf9c7465fb79109",
+    "sha256": "ce78e4c7dfbde639da15c5c5608a73af37081b3768099e391fa606182bcaa8cd",
     "files": {
       "runtime/README.md": "ff507fbcc7362f7fc59d7f98e1805ad36a0d99fbf20deff726407c5f7a51a422",
       "runtime/assets/atl-logo.svg": "1c12870ee9b3e90ea07dde99510d498c841d7a97c760d588a2a616237de13861",
@@ -81,7 +81,7 @@
       "runtime/lib/plan-studio.mjs": "fe888a0fb271b14f9cda4d1effa05fc970fc1baf1ec744a999ad2a891f2ffc16",
       "runtime/lib/plugin-host.mjs": "125cdfc18bc05962cf5be0fd810e7c9c06700ac0e9d9853a81fe365cbded6d0b",
       "runtime/lib/plugin-panel.mjs": "e3138f333c68a0c0987a4943fe0d9bbeaf617bf0052a2e23474830339dddcbac",
-      "runtime/lib/plugin-release.mjs": "b939b13573d9fc60e0a681e69952a1483f025cef0212291590a681e89f0cc61c",
+      "runtime/lib/plugin-release.mjs": "ed7e6d1a2f9b8168ae4a1c112fe85a3bad6596c90d21a24cc40a9089d5fb307e",
       "runtime/lib/program-runner.mjs": "b309297867827957b002830e8ebd9fd35b4dd0f37ca25ce46c954cf89d11d056",
       "runtime/lib/programs.mjs": "737c0d4698bed0ca4eeeb603b65cf0237984db3f64542652f2207ecda926ee87",
       "runtime/lib/project-map.mjs": "cb1a68d9029292a08050ee85afc01131d16458d20fbefd57b546cc2656c1b8a7",
@@ -395,7 +395,7 @@
       "verification/daemon_race_test.mjs": "b8e2c83ac1c819599e22434f56d9ce57ec2ace9cb55f0a5b5c5b0bd55f064db0",
       "verification/daemon_test.mjs": "9dbaa10ecb00dec2e388a60bf09c69a3ffb9c11831ccd3918d1cc107bc187991",
       "verification/dashboard_test.mjs": "a478298d449721e1f6e02919d7c44424c5d1a7d7d27fca03174055093835ff0f",
-      "verification/deepseek_client_surfaces_test.mjs": "a6fa4c0dbec9a97534c37d0cf3d7cfdd06bad112efeb3fc504f1754bda5a0f71",
+      "verification/deepseek_client_surfaces_test.mjs": "93cb245b9bc07be138aba2d75d61e987667742c888c493ee5a216a671175fe4c",
       "verification/deepseek_host_ui_test.mjs": "ec6ed27d410876858269736c904e7187540f2fedaf626ca5754e09cfc76ff3f8",
       "verification/deepseek_panel_test.mjs": "ccd0507a5e40e52c216f7bd4191f36a3073069a87b93b4032ce4ba04c2ab6946",
       "verification/deepseek_plugin_settings_test.mjs": "f63b578a1a8cc1b95cd390d80faa693287fb1e8d10613d446371c04ce6076237",
@@ -575,15 +575,46 @@
       "verification/workflow_verification_e2e_test.mjs": "54fbcb61c979dc6b7288bdd0b636a49a8477098103d65e37bc72c858719d87b3",
       "verification/workspace_test.mjs": "2e346088d444f6cdcffedba5b6f259e98c56a0a2fb2ede922e9f27b7da7d23bb",
       "plugins/README.md": "ff9b90faca7fbec80f91f2bde68136d61769ac1e5328cafb3437277fafeaecd3",
-      "plugins/deepseek-client.mjs": "c8d38cbffa280beef3ab5b9d5a94ceac0ca65b62038a8f2d631752acbdf916b4",
+      "plugins/atl-trust-client.mjs": "4da2e3e5ae28a32f0ead2d60b8a8bbf8698eb7f49a3979a5d41ac7b008ae4470",
+      "plugins/atl-trust-host.mjs": "39e583ffc496781dab7856d20bb640e905f7958dfeb43c494a4879a56833bc2f",
+      "plugins/atl-trust-tui.mjs": "ddf08abd6bd41d41601744c0f8447a492171ec7c166eaf0bfd719cc9f7574ce4",
+      "plugins/deepseek-client.mjs": "bfe5f63f0bfbe4561cac4485e61fc7dc2781dcc9f542cb4376d5f8fcd0f02db2",
       "plugins/deepseek-frame.mjs": "13b64ec842002fef1f6dbc1e726a31dbd225a6854ee6588411eabd0db7d104f4",
       "plugins/deepseek-host.mjs": "7f3b6aaa99b844d3c2e4fff280ebc09fb39f2a044fee4701e75c012ec54c6c7e",
       "plugins/deepseek-panel.mjs": "b579f7fa2530efc4e885cd09777f7a997a9c823b1e3c27e5e4ac93ebde9bdde2",
-      "plugins/deepseek.mjs": "01ccecbb9df980a5243770bdcf779973df9bfde1a19a1243b5e2be28d4530f94",
+      "plugins/deepseek.mjs": "9339fb29c3a6f262ab7064e7f7da2d48d544d38bb5cbcd222aba9d12e52bff35",
       "plugins/panel-entry.mjs": "db3965a2a5c0310ad05180d6dbd11b0ed7bcc788144bcd9901f0f03b5e80bee5",
       "plugins/panel-template.html": "2057307c10bb73e01b53d6ec53b970a4f754baf6ec005442ab3db55d8260a3ec",
       "plugins/plugin-settings.mjs": "f3fce8d15506264d44cbb2dbd34cd8ffc3029df6f8ab5058bd8e3dd99c838d92",
-      "plugins/snapshot-transport.mjs": "728105e14813210723fc7782ed6462a22228be1d4d0801092a4b359bcf62eb21"
+      "plugins/snapshot-transport.mjs": "728105e14813210723fc7782ed6462a22228be1d4d0801092a4b359bcf62eb21",
+      "dsh/conformance/checks.mjs": "d876109f54eafbfa671b1178708e78e98ad772c5715a35bdd2d26ffb5c051afc",
+      "dsh/conformance/engine-checks.mjs": "cf78000402da2ff79e381ef31074f01c0818ba943a1bb8d1e94aca0958e76298",
+      "dsh/conformance/live.mjs": "3d0c1ee362c096df2cb2880d396649cd36875426f355e8c2cfd5afcce92430ed",
+      "dsh/conformance/seed.mjs": "ab1c1eb95072b3a65cfbb614141f4939b5f378f0b68a2b7ec1778fcb4a2c86d5",
+      "dsh/conformance/tui.mjs": "90dce22de98df78ed74b373cc6c83daadb79e9e8592bc93a129a850b341f0e17",
+      "dsh/lib/engine.mjs": "514238dac256425add884ba736f2cc9923a9c63afb95494b9437948f2c8dea1e",
+      "dsh/lib/format.mjs": "b6e255c32012b99962cc332acdb635729c4752228ab18ccca797756cf350e24d",
+      "dsh/lib/ledger.mjs": "743947554cd9923f61cdc5e53ab3c033c7a25a2cbc65b1f2f78894236e73c2f2",
+      "dsh/lib/lock.mjs": "d98adfe4c914f3b95e05d30d21ee3edf23f51dc56c7a5d50a83f8a76ca8d5de9",
+      "dsh/lib/policy.mjs": "e9d8b9a90759e689a3a893862da5431342880eda6b7aa721963afb3462830b68",
+      "dsh/lib/store.mjs": "596ea7f06a00ba9d2e27db4d109db1fa5d7bc5112cd74d5a17497e1ac398b109",
+      "dsh/packaging/build-atl-trust-package.mjs": "e67560318c38c6dd853e6ad9eba6995c59cf859a6ba34d30c5d713106a08173c",
+      "dsh/test/client_live_smoke.mjs": "49acd89b600ae41ba105c87da23c1aee19faad6a7eab77f1a9cc64a77a6d7563",
+      "dsh/test/client_package_test.mjs": "01d650c459f55c671b3f8810c0024e7756c3391413d1d437479f1a8bd82fe435",
+      "dsh/test/engine_test.mjs": "27e6db060462e9121564fbe6ca66d12a04af4f87b0b3237907eb28decde6ed1b",
+      "dsh/test/host_plugin_test.mjs": "e468131962dd4d77802461c2d9ba5192382ed5fbc519cd2e659866b370c2f747",
+      "dsh/test/ledger_test.mjs": "92fdd509b286bf1184919b58a01ae7a6b3d2894ff4b95f8d84251fa840b37855",
+      "dsh/test/lock_test.mjs": "3b20191e482ec6519545993c87064e507ebb8c5300eb420796bc1abe0fc74bf8",
+      "dsh/test/store_test.mjs": "e14bde5a9a82951f145445672f381b82fd186949851b768cc6955342c85197d4",
+      "dsh/test/tui_test.mjs": "bf003a3467e4cf990387a14bf47722d1bd0e6238c00cc99e92a95a7bb108e2ad",
+      "dsh/test/turn_test.mjs": "89179d5ce9ac2faf38d0943895f8a606ced95f6eb28cc80020d4defac326f48b",
+      "dsh/test/ui_browser_test.mjs": "44d0176f636d37b7854a3cb312bfd34534b555db1f12a61a991b00546ea91f8c",
+      "dsh/tui/render.mjs": "8eeb3e6c9c7679f32d6ed327d01da81ad12a73e92178b41afe15b062a8ecfd25",
+      "dsh/tui/scene.mjs": "aab8ac42a3d418c1031abf53b0e2899cac27661721a9f37d387671d30868def6",
+      "dsh/tui/status.mjs": "89cc6695c58c84a556d992c602bc95f7243b7d52d74d678779109017378c6878",
+      "dsh/web/selectors.mjs": "7dce540905c6bdcec6377d0c06b66fde70c6929c696927ac30b715a833a0d7cc",
+      "dsh/web/styles.mjs": "c3a96b841e75964f1eeb24c50c2a12f0462bb0bc0042e77af48e604e493de3f4",
+      "dsh/web/turn.mjs": "6d089f75e11682657622ce89f1043d3e5ed4ba1bb84653ad594c3ba0a84e2f6e"
     }
   },
   "dependencies": {
@@ -596,7 +627,7 @@
     "sha256": "80fdb3f4431faf79737f929414fe9c4502fa052578831947eb194a0f8279ad4b",
     "deepseek": {
       "path": "plugin-ui/deepseek-client.js",
-      "sha256": "ca9d381231b70877de358694fcb4f56d63729184434b70d70984287c3cf1fb7c"
+      "sha256": "19ec72616cf7f5153bd870108661f32dd91e99d970845ea08b6b7db44d1ee792"
     }
   }
 }

@@ -1,12 +1,12 @@
 {
   "name": "@depie99/atl-plugin",
-  "version": "0.6.29",
+  "version": "0.6.30",
   "description": "Full ATL: engineering skills, workflows, persistent tasks, bounded execution and the local Control Plane.",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=22",
-    "dsh": ">=0.2.2-rc.1 <0.3.0"
+    "dsh": ">=0.2.3-alpha.3 <0.3.0"
   },
   "files": [
     "atl-release.json",
@@ -18,6 +18,7 @@
     "verification",
     "docs",
     "plugins",
+    "dsh",
     "plugin-ui",
     "cordis.patch.yml",
     "gemini-extension.json",
@@ -51,7 +52,12 @@
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-sidebar",
-        "@deepseek-ai/dsh-client-ui-plugin-manager"
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-session-panel",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-workspace"
       ]
     }
   }
