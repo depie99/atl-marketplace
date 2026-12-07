@@ -4,13 +4,14 @@
 import { createPluginHost, pluginTools } from '../runtime/lib/plugin-host.mjs';
 import { registerDeepSeekPanel } from './deepseek-panel.mjs';
 import { applyHostIntegrations } from './deepseek-host.mjs';
+import { apply as applyTrustHost } from './atl-trust-host.mjs';
 
 export const name = 'agent-trust-ladder';
 // Only `tools` is a hard requirement. Cordis turns every injected name into a
 // hard dependency that leaves the entry pending when absent, and this package
 // still declares support for profiles that have no web surfaces at all. The
 // optional host services (commands, jobs, approval, directoryPicker,
-// workspaceRegistry, actionCards) are therefore read through the reflector in
+// workspaceRegistry, actionCards) are read through the reflector in
 // deepseek-host.mjs, which degrades to tool-only instead of blocking load.
 export const inject = ['tools'];
 // DSH's enforced schema subset omits numeric/item bounds. The shared host
@@ -36,6 +37,12 @@ export function apply(ctx, config = {}) {
   catch (error) { integrationReport = { error: error.message }; }
   integrationReport.nativePanel = config.nativePanel === true;
   console.info('[ATL] host integrations', JSON.stringify(integrationReport));
+  // Ali's trust ladder ships inside this plugin: one install, one name. It
+  // needs the host services; a profile without them keeps the tool-only shape.
+  ctx.inject?.(['connection', 'commands', 'jobs'], child => {
+    try { applyTrustHost(child, {}); }
+    catch (error) { console.error('[ATL] trust host unavailable', error.message); }
+  });
   ctx.inject?.(['connection'], child => registerDeepSeekPanel(child, host, ctx, integrationReport));
   for (const tool of pluginTools) {
     ctx.tools.register({
