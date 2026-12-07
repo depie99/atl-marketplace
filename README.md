@@ -55,33 +55,41 @@ other sessions can open the bundled browser UI.
 
 ### DeepSeek Harness
 
-In DSH Web, enable **Custom plugin indexes** under **Plugins → Experimental
-plugins**. Then go to **Plugins → Discover → Add index source** and add this URL:
+Install the plugin directly from **Plugins → Add plugin**. Enter this package
+specification and choose **Install**:
+
+```text
+github:depie99/atl-marketplace#path:deepseek
+```
+
+The repository root is a marketplace catalog for other harnesses; the DeepSeek
+package lives in `deepseek/`. DSH shows the source and version before it installs.
+
+To install from the catalog instead, enable **Custom plugin indexes** under
+**Plugins → Experimental plugins**, then go to **Plugins → Discover → Add index
+source** and add this URL once per profile:
 
 ```text
 https://raw.githubusercontent.com/depie99/atl-marketplace/main/dsh-index.json
 ```
 
-Find **Agent Trust Ladder** in Discover and choose **Install**. DSH shows the
-source and version before you confirm. The index only needs to be added once per
-profile.
+Find **Agent Trust Ladder** in Discover and choose **Install**.
 
-For CLI-only profiles, install with:
+For CLI-only profiles, install with the same package specification:
 
 ```sh
 dsh plugin --profile web add "github:depie99/atl-marketplace#path:deepseek"
 ```
 
-Restart or reload DeepSeek after upgrading. Select **ATL** in the sidebar, or open
-**Plugins → @depie99/atl-plugin → Open Control Plane**. Enter the absolute project
-directory on the machine running DeepSeek. The complete ATL interface opens inside
-the harness, including Tasks and Plan Studio. Opening prepares project state and
-starts no workers. The panel requires the authenticated owner connection.
+Restart or reload DeepSeek after installing or upgrading. Select **ATL** in the
+sidebar, or open **Plugins → @depie99/atl-plugin → Open Control Plane**. Enter the
+absolute project directory on the machine running DeepSeek. The complete ATL
+interface opens inside the harness, including Tasks and Plan Studio. Opening
+prepares project state and starts no workers. The panel requires the authenticated
+owner connection.
 
-Use the package specification above in DeepSeek's Add plugin dialog. The repository
-root is a marketplace catalog for other harnesses; the DeepSeek package lives in
-`deepseek/`. If an earlier attempt left an unresolved `atl-marketplace` bundle, remove
-that entry with `dsh plugin --profile web remove atl-marketplace`, then install again.
+If an earlier attempt left an unresolved `atl-marketplace` bundle, remove that
+entry with `dsh plugin --profile web remove atl-marketplace`, then install again.
 
 ### Codex CLI, Cursor, Gemini CLI
 
