@@ -2813,6 +2813,16 @@ async function captureMessage({ sessionId, messageId, kind, text }) {
   const opened = await fetch(new URL("api/atl/open", document.baseURI), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ project: "" }) });
   const openedBody = await opened.json();
   if (!opened.ok) throw new Error(openedBody.error || `ATL connection failed (${opened.status})`);
+  const shellResponse = await fetch(new URL("api/atl/request", document.baseURI), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id: openedBody.id, path: "/", method: "GET" })
+  });
+  const shell = await shellResponse.json();
+  if (!shellResponse.ok) throw new Error(shell.error || `ATL panel unavailable (${shellResponse.status})`);
+  const html = shell.body ? atob(shell.body) : "";
+  const csrf = String(html).match(/name=["']atl-csrf["']\s+content=["']([^"']+)["']/)?.[1] || "";
+  if (!csrf) throw new Error("The ATL panel session has no CSRF token yet; reopen the panel.");
   const response = await fetch(new URL("api/atl/request", document.baseURI), {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -2820,7 +2830,7 @@ async function captureMessage({ sessionId, messageId, kind, text }) {
       id: openedBody.id,
       path: "/api/plan/conversation-capture",
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-atl-csrf": csrf },
       body: JSON.stringify({ sessionId, messageId, kind, text })
     })
   });
@@ -2836,8 +2846,14 @@ function SendToAtlAction({ sessionId, messageId, useChat }) {
   const [result, setResult] = (0, import_react2.useState)(null);
   const [error, setError] = (0, import_react2.useState)("");
   const text = typeof useChat === "function" ? useChat((snapshot) => {
-    const node = snapshot.nodes.values().find((candidate) => candidate.kind === "assistant" && candidate.messageId === messageId);
-    return node ? node.blocks.filter((block) => block.kind === "text").map((block) => block.text).join("\n\n").trim() : "";
+    for (const node of snapshot.nodes.values()) {
+      const id2 = node.messageId || node.data?.messageId || node.data?.finalNode?.messageId;
+      if (id2 !== messageId) continue;
+      const blocks = node.data?.blocks || node.blocks;
+      if (!Array.isArray(blocks)) continue;
+      return blocks.filter((block) => block.kind === "text").map((block) => block.text).join("\n\n").trim();
+    }
+    return "";
   }) : "";
   if (!text) return null;
   const send = async () => {
@@ -2873,15 +2889,16 @@ function SendToAtlAction({ sessionId, messageId, useChat }) {
 function registerSendToAtl(ctx) {
   ctx.slots.inject("conversation.chat.assistant-actions", () => ctx.slots.register({
     name: "conversation.chat.assistant-actions",
-    id: "atl-capture",
+    id: "@depie99/atl-plugin/capture",
     order: 30
   }, SendToAtlAction));
 }
-async function readSettings() {
+function readSettings() {
   try {
-    const response = await fetch(new URL("api/atl/settings", document.baseURI));
-    if (!response.ok) return null;
-    return await response.json();
+    const request = new XMLHttpRequest();
+    request.open("GET", new URL("api/atl/settings", document.baseURI).href, false);
+    request.send();
+    return request.status === 200 ? JSON.parse(request.responseText) : null;
   } catch {
     return null;
   }
@@ -2905,8 +2922,7 @@ function apply2(ctx) {
   } catch (error) {
     console.error("[ATL] trust client unavailable", error.message);
   }
-  void readSettings().then((settings) => {
-    if (settings) registerSurfaces(ctx, settings.surfaces || {});
-  });
+  const settings = readSettings();
+  registerSurfaces(ctx, settings?.surfaces || {});
 }
 return module.exports;}});
