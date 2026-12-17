@@ -452,7 +452,7 @@ const ROW_CHECKS = {
     return { ok: true, detail: 'no ATL trust text in conversation.chat.assistant-actions', state: 'finished-turn' }
   },
   // R03 as amended (amendment 5 + P4): the receipt and both actions live in the
-  // Trust tab, one label "Re-sit test", reachable at 5/5, and the receipt opens.
+  // Trust tab, one label "Re-verify evidence", reachable at 5/5, and the receipt opens.
   R03: async ({ page }) => {
     const open = page.locator('[data-atl="card"][data-atl-scope="turn"] [data-atl="verdict-line-open"]').first()
     if (await open.count() === 0) return { ok: false, detail: 'the inline card has no control that opens the Trust tab', state: 'finished-turn' }
@@ -463,13 +463,13 @@ const ROW_CHECKS = {
     const rows = await card.locator('[data-atl="evidence-row"]').count()
     if (rows !== 5) return { ok: false, detail: 'the Trust tab has ' + rows + ' evidence rows; amendment 3 requires 5', state: 'trust-tab' }
     const labels = await card.locator('button').allInnerTexts()
-    if (!labels.map((label) => label.trim()).includes('Re-sit test')) return { ok: false, detail: 'no "Re-sit test" action in the tab (labels ' + JSON.stringify(labels) + ')', state: 'trust-tab' }
+    if (!labels.map((label) => label.trim()).includes('Re-verify evidence')) return { ok: false, detail: 'no "Re-verify evidence" action in the tab (labels ' + JSON.stringify(labels) + ')', state: 'trust-tab' }
     const receipt = page.locator('[data-atl="open-receipt-button"]').first()
     if (await receipt.count() === 0) return { ok: false, detail: 'the Trust tab has no receipt action', state: 'trust-tab' }
     await receipt.click().catch(() => null)
     await wait(900)
     if (await page.locator('[data-atl="receipt-detail"]').count() === 0) return { ok: false, detail: 'the receipt action did not open the receipt', state: 'trust-tab' }
-    return { ok: true, detail: 'Trust tab holds the card, one "Re-sit test", and an opening receipt', state: 'trust-tab' }
+    return { ok: true, detail: 'Trust tab holds the card, one "Re-verify evidence", and an opening receipt', state: 'trust-tab' }
   },
   R04: async ({ page, s }) => {
     const chip = page.locator(s.gateChip).first()
@@ -580,7 +580,7 @@ const ROW_CHECKS = {
       // which can be the workspace tree item.
       const nav = page.locator('a:has-text("Plugins"), button:has-text("Plugins"), [role="tab"]:has-text("Plugins")').first()
       if (await nav.count()) { await nav.click({ timeout: 2500 }).catch(() => null); await page.waitForTimeout(1800) }
-      const rowSelector = '[aria-label="View @depie99/atl-trust-dsh"], button:has-text("atl-trust")'
+      const rowSelector = '[aria-label="View @depie99/dsh-atl-trust"], button:has-text("atl-trust")'
       await page.locator(rowSelector).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => null)
       const row = page.locator(rowSelector).first()
       if (await row.count()) { await row.click({ timeout: 2500 }).catch(() => null) }
@@ -589,7 +589,7 @@ const ROW_CHECKS = {
       toggles = await page.locator(s.settingsToggle).count()
     }
     if (!card && !toggles) return { ok: false, detail: 'no ATL plugin card/settings sheet in plugins.bundle.config after navigating Plugins -> ATL', state: 'plugins' }
-    return { ok: true, detail: 'plugin card with ' + toggles + ' toggles (one stretch-labelled)', state: 'plugins' }
+    return { ok: card > 0 && toggles === 3 && await page.locator('[data-atl="settings-toggle"][data-key="pins"]').count() === 0, detail: 'plugin card with ' + toggles + ' toggles', state: 'plugins' }
   },
   R26: async ({ page }) => (await page.locator('[data-atl="merge-lock"], [class*="merge-lock"]').count()) === 0 ? { ok: true, detail: 'no merge lock / PR trust gate UI', state: 'idle' } : { ok: false, detail: 'merge lock UI rendered', state: 'idle' },
   R27: async ({ page }) => (await page.locator('[data-atl="diff-pin"], [class*="diff-pin"]').count()) === 0 ? { ok: true, detail: 'no diff evidence pin UI', state: 'idle' } : { ok: false, detail: 'diff evidence pin UI rendered', state: 'idle' },
@@ -751,7 +751,7 @@ export async function runWebChecks(row, ctx = {}) {
     case 'R22': if (!/commands\.register/.test(sourceText)) problems.push('ctx.commands.register not used'); for (const command of ['/trust', '/gates', '/verify']) if (!sourceText.includes(command)) problems.push('command ' + command + ' missing'); break
     case 'R23': requireSurfaces(['commandView'], row); if (!slots.includes('conversation.chat.commandview')) problems.push('conversation.chat.commandview not registered'); break
     case 'R24': requireSurfaces(['trustTab'], row); if (!slots.includes('sidebar.right.pane.tab')) problems.push('sidebar.right.pane.tab not registered'); if (!/SidebarRightTabRegistry|sidebarRightTabs/.test(sourceText)) problems.push('SidebarRightTabRegistry not used'); if (!sourceText.includes('--dsw-alias-bg-layer-1')) problems.push('bg-layer-1 token missing'); break
-    case 'R25': requireSurfaces(['pluginCard', 'settingsSheet', 'settingsToggle'], row); if (!slots.includes('plugins.bundle.config')) problems.push('plugins.bundle.config not registered'); if (!/stretch/i.test(sourceText)) problems.push('no stretch-labelled toggle'); if (!sourceText.includes('--dsw-alias-bg-layer-2')) problems.push('bg-layer-2 token missing'); break
+    case 'R25': requireSurfaces(['pluginCard', 'settingsSheet', 'settingsToggle'], row); if (!slots.includes('plugins.bundle.config')) problems.push('plugins.bundle.config not registered'); if (/Evidence pins and PR gate/i.test(sourceText)) problems.push('unimplemented pins toggle'); if (!sourceText.includes('--dsw-alias-bg-layer-2')) problems.push('bg-layer-2 token missing'); break
     case 'R26': if (slots.some((slot) => slot.startsWith('forge.change-request'))) problems.push('forge change-request slot registered'); if (/data-atl="[^"]*(merge-lock|pr-gate)/.test(sourceText)) problems.push('merge-lock UI rendered'); break
     case 'R27': if (slots.some((slot) => slot.startsWith('forge.diff'))) problems.push('forge diff slot registered'); if (/data-atl="[^"]*(diff-pin|evidence-pin)/.test(sourceText)) problems.push('diff evidence pin UI rendered'); break
     case 'R28': if (slots.some((slot) => slot.startsWith('forge.changes'))) problems.push('forge toolbar slot registered'); if (/data-atl="[^"]*lens/i.test(sourceText)) problems.push('Lens toolbar UI rendered'); break

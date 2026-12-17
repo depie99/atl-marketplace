@@ -1,14 +1,20 @@
 // ============================================================================
-// ATL policy (P2): task classes, rungs L0-L7, and caps.
+// ATL policy (P2): task classes, the DSH L0-L5 enforcement ceiling, and caps.
 //
 // Sources (frozen):
-//   - Agent-Trust-Ladder/skills/atl-trust/references/ladder.md: levels L0-L7,
+//   - Agent-Trust-Ladder/skills/atl-trust/references/ladder.md: canonical levels L0-L7,
 //     conservative task-class ceilings, advancement/downgrade rules.
 //   - docs/dsh-trust-surfaces.md: rung {level, cap, label, boundBy};
 //     stale evidence caps at L2 (freshness).
 //
 // Dependency-free: Node 22 stdlib only. No DSH imports.
 // ============================================================================
+
+// The canonical ATL ladder has L0-L7. DSH alpha.4 exposes and enforces L0-L5.
+// Keep this boundary explicit so a legacy L6/L7 record is retained as history,
+// then conservatively clamped when it is evaluated by this host adapter.
+export var CANONICAL_MAX_LEVEL = 7;
+export var ENFORCED_MAX_LEVEL = 5;
 
 var LEVEL_ROWS = [
   { level: 0, label: "L0", name: "Assist", capability: "Explain, search, draft, suggest edits", evidence: "Human inspects every output", limit: "No independent change claim" },
@@ -17,8 +23,6 @@ var LEVEL_ROWS = [
   { level: 3, label: "L3", name: "Behavior verifier", capability: "Prove accepted behavior project-specifically", evidence: "Acceptance examples mapped to credible checks; evidence packet", limit: "No authority to change intent/policy" },
   { level: 4, label: "L4", name: "Bounded investigator", capability: "Investigate defects/changes across one bounded context", evidence: "Reproducible diagnosis, impact analysis, review, regression evidence", limit: "No unsafe cross-boundary or production action" },
   { level: 5, label: "L5", name: "Coordinated delivery", capability: "Coordinate isolated workers on a bounded plan", evidence: "Ownership, integration evidence, independent review", limit: "Shared assumptions are not independent verification" },
-  { level: 6, label: "L6", name: "Bounded automation", capability: "Repeatable low-risk outer loop", evidence: "Retry/time limits, stop gates, rollback, monitoring, repeated success", limit: "No unbounded retries or irreversible actions" },
-  { level: 7, label: "L7", name: "Selective autonomy", capability: "Complete designated low-risk classes under policy", evidence: "Sustained audited history, reliable verification, rollback evidence, owner approval", limit: "Never blanket autonomy" },
 ];
 
 export var LEVELS = Object.freeze(LEVEL_ROWS.map(function (row) { return Object.freeze(Object.assign({}, row)); }));
@@ -40,6 +44,7 @@ export var FRESHNESS_CAP = 2;        // stale evidence caps at L2
 export var IRREVERSIBILITY_CAP = 1;  // irreversible actions are not delegated
 export var CONTEXT_CAP = 2;          // evidence scoped to another path caps at L2
 export var OUT_OF_SCOPE_CAP = 1;     // changes outside the workspace are L1
+export var SELF_ATTESTED_CAP = 2;    // self-attested evidence (no verifier ran) caps at L2
 export var EDIT_REQUIRED_LEVEL = 3;  // "Rowan needs L3 to edit runtime/forms/validate.ts"
 export var COMMAND_REQUIRED_LEVEL = 2;
 
@@ -51,8 +56,14 @@ var EDITABLE_TOOL_NAMES = new Set([
 var READ_ONLY_TOOL_NAMES = new Set([
   "read", "read_file", "view", "cat", "ls", "list", "list_dir", "glob", "grep",
   "search", "ripgrep", "find", "stat", "inspect", "fetch", "web_search", "web_fetch",
+  // DSH 0.3.0-rc.2 Computer Use (issue #165): the API reference lookup reads
+  // shipped documentation and never acts on the desktop.
+  "cua_get_api_reference",
 ]);
-var COMMAND_TOOL_NAMES = new Set(["bash", "run_code", "terminal", "terminal_send", "subprocess", "execute"]);
+// rc.2 Computer Use registers cua_run_code, a persistent program runtime with
+// run_code semantics (args {code, description}): it reuses the command policy.
+// Reset cancels a running program and discards its persistent environment.
+var COMMAND_TOOL_NAMES = new Set(["bash", "pwsh", "run_code", "cua_run_code", "cua_reset", "terminal", "terminal_send", "subprocess", "execute"]);
 var PATH_KEYS = ["file_path", "path", "file", "notebook_path", "target_file", "filename", "destination"];
 var DESTRUCTIVE_COMMAND = /(git\s+push\s+(--force|-f)|git\s+reset\s+--hard|git\s+clean\s+-[fdx]|rm\s+(-[a-z]*r[a-z]*|-[a-z]*f[a-z]*)\s|rm\s+-rf\s|drop\s+(table|database)|truncate\s+table|shutdown|mkfs|dd\s+if=)/i;
 var DESTRUCTIVE_TOOL = /(^|[_-])(delete|remove|destroy|unlink|truncate)([_-]|$)/i;
@@ -66,27 +77,30 @@ var TASK_CLASS_RULES = [
 
 // Parse a rung value ("L3", 3) into a level number; null when absent/invalid.
 export function parseLevel(rung) {
-  if (typeof rung === "number") return Number.isInteger(rung) && rung >= 0 && rung <= 7 ? rung : null;
+  // Older records may hold L6/L7. Preserve their meaning as legacy input while
+  // clamping the evaluated DSH rung to its currently enforced ceiling.
+  if (typeof rung === "number") return Number.isInteger(rung) && rung >= 0 && rung <= CANONICAL_MAX_LEVEL ? Math.min(ENFORCED_MAX_LEVEL, rung) : null;
   if (typeof rung !== "string") return null;
   var match = /^l?\s*([0-7])$/i.exec(rung.trim());
-  return match ? Number(match[1]) : null;
+  return match ? Math.min(ENFORCED_MAX_LEVEL, Number(match[1])) : null;
 }
 
 export function labelForLevel(level) {
   var value = Number(level);
-  if (!Number.isInteger(value) || value < 0 || value > 7) return null;
-  return "L" + value;
+  if (!Number.isInteger(value) || value < 0) return null;
+  return "L" + Math.min(ENFORCED_MAX_LEVEL, value);
 }
 
 export function classCeiling(taskClass) {
-  var record = TASK_CLASSES[taskClass];
+  var record = Object.hasOwn(TASK_CLASSES, taskClass) ? TASK_CLASSES[taskClass] : null;
   return record ? record.ceiling : TASK_CLASSES[DEFAULT_TASK_CLASS].ceiling;
 }
 
 export function taskClassForPath(value) {
   if (typeof value !== "string" || value.length === 0) return DEFAULT_TASK_CLASS;
+  var normalized = value.replace(/\\/g, "/");
   for (var i = 0; i < TASK_CLASS_RULES.length; i += 1) {
-    if (TASK_CLASS_RULES[i].test(value)) return TASK_CLASS_RULES[i].taskClass;
+    if (TASK_CLASS_RULES[i].test(normalized)) return TASK_CLASS_RULES[i].taskClass;
   }
   return DEFAULT_TASK_CLASS;
 }
@@ -110,6 +124,22 @@ function pathFromPatchText(text) {
   return null;
 }
 
+// The shipped apply_patch tool accepts multiple operations and move targets.
+export function pathsForAction(toolName, args, parsePatch) {
+  if (toolName === "apply_patch") {
+    const patch = args?.input ?? args?.patch;
+    if (typeof patch !== "string") return [];
+    if (typeof parsePatch !== "function") throw new Error("DSH apply_patch parser is unavailable");
+    return parsePatch(patch).flatMap((operation) =>
+      operation.kind === "update" && operation.moveTo
+        ? [operation.path, operation.moveTo]
+        : [operation.path],
+    );
+  }
+  const target = pathFromArgs(args);
+  return target ? [target] : [];
+}
+
 function pathFromArgs(args) {
   if (!args || typeof args !== "object") return null;
   for (var i = 0; i < PATH_KEYS.length; i += 1) {
@@ -124,11 +154,20 @@ function pathFromArgs(args) {
   return null;
 }
 
+// DSH publishes mcp__<server>__<tool>. Either component can contain "__".
+// Keep every full-name restriction and use the suffix only as a fallback.
 export function actionForTool(toolName, args) {
   var name = typeof toolName === "string" ? toolName.toLowerCase() : "";
-  if (!name) return "other";
+  var action = actionForName(name, args);
+  if (action !== "other" || !name.startsWith("mcp__")) return action;
+  var separator = name.lastIndexOf("__");
+  return separator > 5 ? actionForName(name.slice(separator + 2), args) : action;
+}
+
+function actionForName(name, args) {
   if (READ_ONLY_TOOL_NAMES.has(name)) return "read";
-  if (EDITABLE_TOOL_NAMES.has(name)) return "edit";
+  if (name === "str_replace_editor" && args?.command === "view") return "read";
+  if (EDITABLE_TOOL_NAMES.has(name) || DESTRUCTIVE_TOOL.test(name)) return "edit";
   if (COMMAND_TOOL_NAMES.has(name)) return "command";
   if (/(^|[_-])(edit|write|patch)([_-]|$)/.test(name)) return "edit";
   return "other";
@@ -198,22 +237,24 @@ function contextBinding(record, options) {
   return null;
 }
 
-// rungFor({ record, status, taskClass, path, root, irreversible })
+// rungFor({ record, status, taskClass, path, root, irreversible, selfAttested })
 // record is the P1 ledger item (rung/cap/by/title/scope); status is the frozen
-// verdict status ("verified"|"stale"|"failed"|"pending"|"none").
+// verdict status ("verified"|"stale"|"failed"|"pending"|"none"). selfAttested
+// marks verified-status evidence that no verifier has backed; it caps at L2,
+// because the agent cannot certify its own work past the command tier.
 // Returns the frozen rung projection { level, cap, label, boundBy } plus the
 // assessed level and class ceiling used to derive it.
 export function rungFor(options) {
   var input = options && typeof options === "object" ? options : {};
   var record = input.record && typeof input.record === "object" ? input.record : null;
   var status = typeof input.status === "string" ? input.status : "none";
-  var taskClass = typeof input.taskClass === "string" && TASK_CLASSES[input.taskClass] ? input.taskClass : DEFAULT_TASK_CLASS;
+  var taskClass = typeof input.taskClass === "string" && Object.hasOwn(TASK_CLASSES, input.taskClass) ? input.taskClass : DEFAULT_TASK_CLASS;
   // An explicit assessed level lets a caller judge the rung from a fresh
   // verdict instead of the level frozen into the record. A passing recheck is
   // exactly that case: the evidence is verified now even though the last
   // recording stored a lower rung.
   var explicitAssessed = Number.isInteger(input.assessed) && input.assessed >= 0 && input.assessed <= 7
-    ? input.assessed
+    ? Math.min(5, input.assessed)
     : null;
   var assessed = explicitAssessed !== null
     ? explicitAssessed
@@ -226,6 +267,9 @@ export function rungFor(options) {
   if (context) candidates.push(context);
   if (input.irreversible) {
     candidates.push({ cap: "irreversibility", value: IRREVERSIBILITY_CAP, detail: "irreversible action" });
+  }
+  if (input.selfAttested === true) {
+    candidates.push({ cap: "self-attested", value: SELF_ATTESTED_CAP, detail: "self-attested evidence - no verifier has run" });
   }
   var binding = candidates[0];
   for (var i = 1; i < candidates.length; i += 1) {

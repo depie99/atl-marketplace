@@ -98,9 +98,12 @@ function pendingGateFor(snapshot, itemId) {
 export function formatTrustReport(snapshot, options) {
   var opts = options && typeof options === "object" ? options : {};
   var lines = [];
-  if (opts.openTab) lines.push("Opened the Trust tab. No model message was created.");
   var rung = snapshot && snapshot.rung ? snapshot.rung : null;
   lines.push("ATL trust - rung " + formatRung(rung));
+  // #114: the ledger is per-worktree, so every report names the root it read.
+  if (typeof opts.ledgerRoot === "string" && opts.ledgerRoot.length > 0) {
+    lines.push("Ledger root: " + opts.ledgerRoot);
+  }
   var item = snapshot && snapshot.verdict ? snapshot.verdict : null;
   if (item && item.itemId) {
     lines.push(formatItemLine(item, { sessionId: snapshot.sessionId, gate: pendingGateFor(snapshot, item.itemId) }));

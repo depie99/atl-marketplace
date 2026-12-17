@@ -27,7 +27,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// plugins/deepseek-client.mjs
+// ../atl-marketplace/deepseek/plugins/deepseek-client.mjs
 var deepseek_client_exports = {};
 __export(deepseek_client_exports, {
   AtlPanel: () => AtlPanel,
@@ -37,10 +37,10 @@ __export(deepseek_client_exports, {
 module.exports = __toCommonJS(deepseek_client_exports);
 var import_react2 = __toESM(require("react"), 1);
 
-// plugins/atl-trust-client.mjs
+// ../atl-marketplace/deepseek/plugins/atl-trust-client.mjs
 var import_react = __toESM(require("react"), 1);
 
-// dsh/web/styles.mjs
+// ../atl-marketplace/deepseek/dsh/web/styles.mjs
 var ATL_STYLE_ELEMENT_ID = "atl-trust-styles";
 var ATL_MARK_GRADIENT = "linear-gradient(135deg, var(--dsw-alias-state-done-primary) 0%, var(--dsw-alias-state-business-primary) 100%)";
 var ATL_CSS = `
@@ -633,7 +633,6 @@ var ATL_CSS = `
 [data-atl="settings-toggle-control"][data-on="1"] { background: var(--dsw-alias-button-primary-fill); }
 [data-atl="settings-toggle-control"][data-on="1"]::after { transform: translateX(16px); }
 [data-atl="settings-toggle-control"]:focus-visible { outline: 2px solid var(--dsw-alias-button-primary-fill); outline-offset: 2px; }
-[data-atl="toggle-stretch"] { margin-inline-start: 6px; padding: 0 6px; border-radius: 4px; font-size: 11px; color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent); }
 [data-atl="settings-footer"] { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--dsw-alias-border-l1); font-size: 12px; color: var(--dsw-alias-label-tertiary); }
 /* ------------------------------------------------------------------------- */
 /* The Proof Ledger \u2014 claims left, proof right, one line open                 */
@@ -1050,7 +1049,8 @@ var ATL_CSS = `
 }
 [data-atl="receipt-run"] code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: var(--amb); white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-atl="run-it"] { align-self: start; width: auto; height: 30px; padding: 0 12px; border: 1px solid var(--bd); border-radius: 9px; background: var(--sf); color: var(--tx); font: 500 12.5px/1 inherit; cursor: pointer; }
-[data-atl="receipt-row"] { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 10px; align-items: center; height: auto; padding: 7px 0; border-top: 1px solid var(--bd); color: var(--tx); font-size: 13.5px; }
+[data-atl="receipt-row"] { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 10px; align-items: center; height: auto; width: 100%; padding: 7px 0; border: 0; border-top: 1px solid var(--bd); background: transparent; color: var(--tx); font: inherit; font-size: 13.5px; text-align: start; cursor: pointer; }
+[data-atl="receipt-empty"] { margin: 6px 0 0; font-size: 12.5px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
 [data-atl="receipt-id"] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: var(--cp); }
 [data-atl="receipt-dots"] { display: flex; gap: 6px; }
 [data-atl="receipt-dot"] { width: 14px; height: 14px; border-radius: 50%; border: 1.5px dashed var(--ambf); background: transparent; }
@@ -1078,6 +1078,73 @@ var ATL_CSS = `
 [data-atl="chip-rung"] i { width: 4px; height: 8px; border-radius: 1.5px; background: var(--dsw-alias-border-l2); }
 [data-atl="chip-rung"] i[data-on="1"] { background: var(--dsw-alias-state-done-primary); }
 [data-atl="chip-rung"] i[data-on="next"] { background: transparent; border: 1px solid var(--dsw-alias-state-warn-primary); }
+/* Evidence intake: the tab's own form (the plugin's only write surface). */
+[data-atl="trust-actions"] { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+[data-atl="evidence-open"] {
+  background: transparent;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  color: var(--dsw-alias-label-secondary);
+  padding: 6px 10px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+[data-atl="evidence-open"]:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l2); }
+[data-atl="evidence-form"] {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+[data-atl="evidence-form-head"] { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+[data-atl="evidence-form-note"] { font-size: 11.5px; color: var(--dsw-alias-label-tertiary); text-align: end; }
+[data-atl="evidence-field"] { display: grid; gap: 6px; }
+[data-atl="evidence-field-label"] { font-size: 11.5px; font-weight: 500; color: var(--dsw-alias-label-secondary); }
+[data-atl="evidence-field"] input,
+[data-atl="evidence-field"] textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+[data-atl="evidence-field"] textarea { min-height: 48px; resize: vertical; }
+[data-atl="evidence-field"] input::placeholder,
+[data-atl="evidence-field"] textarea::placeholder { color: var(--dsw-alias-label-tertiary); }
+[data-atl="evidence-form-actions"] { display: flex; gap: 8px; justify-content: flex-end; }
+[data-atl="evidence-save"] {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-bg-layer-1);
+}
+[data-atl="evidence-save"]:disabled { cursor: default; opacity: .6; }
+[data-atl="evidence-cancel"] {
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+}
+[data-atl="evidence-cancel"]:hover { color: var(--dsw-alias-label-primary); }
+[data-atl="evidence-open"]:focus-visible,
+[data-atl="evidence-save"]:focus-visible,
+[data-atl="evidence-cancel"]:focus-visible,
+[data-atl="evidence-field"] input:focus-visible,
+[data-atl="evidence-field"] textarea:focus-visible { outline: 2px solid var(--dsw-alias-border-l2); outline-offset: 1px; }
 /* Browser surfaces belong to the system too. */
 [data-atl] ::selection { background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 30%, transparent); color: var(--dsw-alias-label-primary); }
 [data-atl] textarea,
@@ -1100,7 +1167,7 @@ function installAtlStyles(documentLike = globalThis.document) {
   };
 }
 
-// dsh/web/turn.mjs
+// ../atl-marketplace/deepseek/dsh/web/turn.mjs
 var CLEAN_KINDS = /* @__PURE__ */ new Set(["completed"]);
 var DIRTY_WORDS = /* @__PURE__ */ new Set([
   "failed",
@@ -1136,10 +1203,10 @@ function turnFinishedCleanly(turn) {
   return !words.some((value) => DIRTY_WORDS.has(value));
 }
 
-// plugins/atl-trust-client.mjs
+// ../atl-marketplace/deepseek/plugins/atl-trust-client.mjs
 var h = import_react.default.createElement;
 var { useEffect, useRef, useState } = import_react.default;
-var PACKAGE = "@depie99/atl-plugin";
+var PACKAGE = "@depie99/dsh-atl-trust";
 var TRUST_TAB_ID = PACKAGE + "/trust";
 var TRUST_TAB_KIND = "atl-trust";
 var SECTION_ID = "atl-trust";
@@ -1151,15 +1218,20 @@ var EVIDENCE_QUESTIONS = [
   "Downstream impact?",
   "Objective achieved?"
 ];
+var EVIDENCE_KEYS = [
+  "what-changed",
+  "why",
+  "what-could-break",
+  "downstream-impact",
+  "objective-achieved"
+];
 var RUNG_NAMES = [
   "Assist",
   "Safe implementer",
   "Feedback loop",
   "Behavior verifier",
   "Bounded investigator",
-  "Coordinated delivery",
-  "Bounded automation",
-  "Selective autonomy"
+  "Coordinated delivery"
 ];
 function statusIcon(status) {
   const svg = { width: 12, height: 12, viewBox: "0 0 12 12", fill: "none", stroke: "currentColor", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" };
@@ -1281,8 +1353,8 @@ async function postAction(body) {
       credentials: "same-origin",
       body: JSON.stringify(body)
     });
-    if (!response.ok) return null;
-    const result = await response.json();
+    const result = await response.json().catch(() => null);
+    if (!response.ok) return result;
     for (const delay of [250, 900]) {
       setTimeout(() => {
         for (const key of watchers.keys()) void refresh(key);
@@ -1391,6 +1463,17 @@ function labelOf(questions, key) {
   return row && row.label ? String(row.label) : String(key || "");
 }
 var latestTurnNumber = /* @__PURE__ */ new Map();
+function TrustAutoOpen(props) {
+  const snapshot = useSnapshot(props.sessionId);
+  const item = snapshot && snapshot.trustTab && snapshot.trustTab.itemId ? String(snapshot.trustTab.itemId) : "";
+  const seen = useRef(item);
+  useEffect(() => {
+    if (!item || item === seen.current) return;
+    seen.current = item;
+    openTrustTab(props.ctx, item);
+  }, [item]);
+  return null;
+}
 function openTrustTab(ctx, itemId) {
   try {
     if (!ctx || !ctx.sidebarRight || typeof ctx.sidebarRight.openTab !== "function") return;
@@ -1494,10 +1577,10 @@ function proofIcon(state) {
   return h("svg", common, h("circle", { cx: 8, cy: 8, r: 6.9, fill: "none", stroke: "var(--ambf)", strokeWidth: 1.8, strokeDasharray: "3.2 2.6" }));
 }
 function RungTrack({ rung, status }) {
-  const level = rung && Number.isFinite(rung.level) ? Math.max(0, Math.min(7, rung.level)) : 0;
+  const level = rung && Number.isFinite(rung.level) ? Math.max(0, Math.min(5, rung.level)) : 0;
   const lapsed = status === "stale";
   const segments = [];
-  for (let i = 0; i < 8; i += 1) {
+  for (let i = 0; i < 6; i += 1) {
     let state = "empty";
     if (i <= level) state = lapsed && i === level ? "capped" : "earned";
     else if (i === level + 1) state = lapsed ? "capped" : "next";
@@ -1508,7 +1591,7 @@ function RungTrack({ rung, status }) {
     { "data-atl": "rung-track" },
     ...segments,
     h("span", { "data-atl": "rung-earned", style: { gridColumn: String(level + 1) } }, "L" + level + " earned"),
-    level < 7 ? h("span", { "data-atl": "rung-next", style: { gridColumn: String(level + 2) } }, "L" + (level + 1) + (lapsed ? " lapsed" : " needed")) : null
+    level < 5 ? h("span", { "data-atl": "rung-next", style: { gridColumn: String(level + 2) } }, "L" + (level + 1) + (lapsed ? " lapsed" : " needed")) : null
   );
 }
 function ProofTrack({ questions, onOpen }) {
@@ -1552,7 +1635,7 @@ function ValidTrack({ verdict, status, treeHash, explain }) {
 function nativeCopy(status, questions, rung, verdict) {
   const rows = Array.isArray(questions) ? questions : [];
   const missing = rows.filter((q) => q && q.status === "missing");
-  const next = "L" + Math.min(7, (rung.level || 0) + 1);
+  const next = "L" + Math.min(5, (rung.level || 0) + 1);
   if (status === "failed") return { title: "Re-sit failed.", sub: "The check did not pass. Your rung stays at " + rung.label + "." };
   if (status === "stale") return { title: "Evidence is stale.", sub: "The tree moved after this was recorded. Re-sit runs the checks again." };
   if (missing.length === 1) return { title: "One proof from " + next + ".", sub: missing[0].label + " has no artifact yet. Re-sit runs the check and records it." };
@@ -1618,7 +1701,7 @@ function NativeCard(props) {
           onClick: () => {
             void postAction({ action: "recheck", itemId, sessionId: sessionId || null });
           }
-        }, running ? h(import_react.default.Fragment, null, h("span", { "data-atl": "spinner", "aria-hidden": "true" }), "Re-sitting\u2026") : "Re-sit test")
+        }, running ? h(import_react.default.Fragment, null, h("span", { "data-atl": "spinner", "aria-hidden": "true" }), "Re-verifying\u2026") : "Re-verify evidence")
       )
     ),
     h(
@@ -1666,8 +1749,8 @@ function ApprovalDetailBody(props) {
   const rung = rungOf(snapshot);
   const verdict = verdictOf(snapshot) || {};
   const status = String(verdict.status || "missing");
-  const level = Number.isFinite(rung.level) ? Math.max(0, Math.min(7, rung.level)) : 0;
-  const nextLabel = "L" + Math.min(7, level + 1);
+  const level = Number.isFinite(rung.level) ? Math.max(0, Math.min(5, rung.level)) : 0;
+  const nextLabel = "L" + Math.min(5, level + 1);
   const missingKeys = Array.isArray(gate.missing) && gate.missing.length > 0 ? gate.missing : questions.filter((question) => question && question.status === "missing").map((question) => question.key);
   const staleKeys = Array.isArray(gate.stale) ? gate.stale : [];
   const failedKeys = Array.isArray(gate.failed) ? gate.failed : [];
@@ -1745,7 +1828,7 @@ function GateChip(props) {
       h(
         "span",
         { "data-atl": "chip-rung", "aria-hidden": "true" },
-        ...Array.from({ length: 8 }, (_, i) => h("i", { key: i, "data-on": i <= rung.level ? "1" : i === rung.level + 1 ? "next" : "0" }))
+        ...Array.from({ length: 6 }, (_, i) => h("i", { key: i, "data-on": i <= rung.level ? "1" : i === rung.level + 1 ? "next" : "0" }))
       ),
       h("span", { "data-atl": "gate-chip-text" }, "ATL holding " + rawWhat + " \xB7 " + whyRaw)
     );
@@ -1896,7 +1979,7 @@ function TrustSection(props) {
       title: rung.label + " " + rung.name,
       lines: ["Safe autonomy for this path", "Rung capped by " + rung.boundBy],
       status: { state: "done", label: "earned" },
-      facts: [{ kind: "duration", label: "level " + rung.level + " of 7" }]
+      facts: [{ kind: "duration", label: "level " + rung.level + " of 5" }]
     },
     renderFactorySlot: props.renderFactorySlot
   }));
@@ -1966,7 +2049,16 @@ function TrustSection(props) {
       }, "/verify")
     ]
   ));
-  return h("div", { "data-atl": "trust-section" }, ...rows);
+  return h(
+    "div",
+    { "data-atl": "trust-section" },
+    h(
+      "div",
+      { "data-atl": "trust-open-row" },
+      h("button", { type: "button", "data-atl": "trust-open", onClick: () => openTrustTab(props.ctx, itemId || null) }, "Open Trust")
+    ),
+    ...rows
+  );
 }
 function SectionCount(props) {
   const snapshot = useSnapshot(props.sessionId);
@@ -2031,6 +2123,106 @@ function commandView(ctx, commandName, openTrust) {
     );
   };
 }
+function EvidenceForm({ itemId, questions, sessionId, onDone }) {
+  const existing = Array.isArray(questions) ? questions : [];
+  const [item, setItem] = useState(itemId || "");
+  const [rows, setRows] = useState(() => EVIDENCE_KEYS.map((key, index) => {
+    const question = existing[index];
+    const fact = question && Array.isArray(question.facts) && question.facts[0] ? shortFact(question.facts[0]) : "";
+    return {
+      key,
+      answer: question && typeof question.answer === "string" ? question.answer : "",
+      artifact: fact
+    };
+  }));
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const update = (index, patch) => setRows((old) => old.map((row, i) => i === index ? Object.assign({}, row, patch) : row));
+  const save = async () => {
+    const name = item.trim();
+    if (!name) {
+      setNote("Name the item first, for example T-001.");
+      return;
+    }
+    const answers = rows.filter((row) => row.answer.trim()).map((row) => {
+      const out = { question: row.key, answer: row.answer.trim() };
+      if (row.artifact.trim()) out.artifact = row.artifact.trim();
+      return out;
+    });
+    if (answers.length === 0) {
+      setNote("Write at least one answer.");
+      return;
+    }
+    setBusy(true);
+    setNote("");
+    const result = await postAction({ action: "record-evidence", itemId: name, answers, sessionId: sessionId || null });
+    if (!result || result.error) {
+      setBusy(false);
+      setNote(result && result.error ? String(result.error) : "Could not record the evidence.");
+      return;
+    }
+    if (result.complete) {
+      setNote("Saved. Running the check\u2026");
+      await postAction({ action: "recheck", itemId: name, sessionId: sessionId || null });
+      setBusy(false);
+      if (onDone) onDone();
+      return;
+    }
+    setBusy(false);
+    setNote("Saved " + answers.length + " proof" + (answers.length === 1 ? "" : "s") + "; " + (EVIDENCE_KEYS.length - answers.length) + " to go.");
+  };
+  return h(
+    "div",
+    { "data-atl": "evidence-form" },
+    h(
+      "div",
+      { "data-atl": "evidence-form-head" },
+      h("div", { "data-atl": "trust-section-title" }, "Record evidence"),
+      h("span", { "data-atl": "evidence-form-note", role: "status" }, note)
+    ),
+    h(
+      "label",
+      { "data-atl": "evidence-field" },
+      h("span", { "data-atl": "evidence-field-label" }, "Item"),
+      h("input", {
+        value: item,
+        placeholder: "T-001",
+        "aria-label": "Item id",
+        onChange: (event) => setItem(event.target.value)
+      })
+    ),
+    ...rows.map((row, index) => h(
+      "div",
+      { key: row.key, "data-atl": "evidence-field", "data-key": row.key },
+      h("span", { "data-atl": "evidence-field-label" }, EVIDENCE_QUESTIONS[index]),
+      h("textarea", {
+        rows: 2,
+        value: row.answer,
+        placeholder: "What actually happened, in one or two sentences.",
+        "aria-label": EVIDENCE_QUESTIONS[index],
+        onChange: (event) => update(index, { answer: event.target.value })
+      }),
+      h("input", {
+        value: row.artifact,
+        placeholder: "evidence/" + row.key + ".md (optional)",
+        "aria-label": "Artifact for " + EVIDENCE_QUESTIONS[index],
+        onChange: (event) => update(index, { artifact: event.target.value })
+      })
+    )),
+    h(
+      "div",
+      { "data-atl": "evidence-form-actions" },
+      h(
+        "button",
+        { type: "button", "data-atl": "evidence-save", "data-emphasis": "primary", disabled: busy, onClick: () => {
+          void save();
+        } },
+        busy ? "Saving\u2026" : "Save & run check"
+      ),
+      onDone ? h("button", { type: "button", "data-atl": "evidence-cancel", onClick: onDone }, "Cancel") : null
+    )
+  );
+}
 function TrustTabBody(props) {
   const snapshot = useSnapshot(props.sessionId);
   const info = typeof props.useTabInfo === "function" ? props.useTabInfo() : null;
@@ -2039,22 +2231,26 @@ function TrustTabBody(props) {
   const [allRungs, setAllRungs] = useState(false);
   const [openRow, setOpenRow] = useState(null);
   const [receiptText, setReceiptText] = useState("");
+  const [recording, setRecording] = useState(false);
   if (!snapshot) return null;
   const verdict = verdictOf(snapshot);
   const rung = rungOf(snapshot);
   const trust = snapshot.trustTab && typeof snapshot.trustTab === "object" ? snapshot.trustTab : null;
+  const selectedBySession = !trust || trust.selectedBySession !== false;
   const questions = questionsOf(snapshot);
   const ladder = trust && Array.isArray(trust.ladder) && trust.ladder.length > 0 ? trust.ladder : RUNG_NAMES.map((label, level) => ({ level, label: "L" + level, name: label, earned: level <= rung.level, why: level === rung.level ? "you are here" : "held" }));
   const receipts = trust && Array.isArray(trust.receipts) ? trust.receipts : [];
   const itemId = requested || (verdict && verdict.itemId ? String(verdict.itemId) : "");
+  const canAct = Boolean(itemId);
+  const showForm = recording || !canAct;
   const running = recheckRunning(snapshot);
   const status = verdict ? String(verdict.status) : "missing";
   const missing = questions.filter((q) => q && q.status === "missing");
-  const nextLevel = Math.min(7, rung.level + 1);
+  const nextLevel = Math.min(5, rung.level + 1);
   const nextLabel = "L" + nextLevel;
-  const ceiling = Number.isFinite(rung.ceiling) ? rung.ceiling : 7;
+  const ceiling = Number.isFinite(rung.ceiling) ? rung.ceiling : 5;
   const capWords = { context: "the evidence scope", freshness: "freshness", irreversibility: "irreversibility" };
-  const statement = status === "stale" ? rung.label + " earned. " + nextLabel + " lapsed with the tree." : status === "failed" ? rung.label + " earned. The last re-sit failed." : missing.length > 0 ? rung.label + " earned. " + nextLabel + " needs " + missing.length + " more proof" + (missing.length === 1 ? "" : "s") + "." : rung.level >= 7 ? rung.label + " earned. This is the top rung." : rung.label + " earned. " + (nextLevel > ceiling ? nextLabel + " is held by the task-class ceiling." : rung.cap && rung.cap !== "class" ? nextLabel + " is held by " + (capWords[rung.cap] || "a cap") + "." : nextLabel + " is covered.");
+  const statement = status === "stale" ? rung.label + " earned. " + nextLabel + " lapsed with the tree." : status === "failed" ? rung.label + " earned. The last re-sit failed." : missing.length > 0 ? rung.label + " earned. " + nextLabel + " needs " + missing.length + " more proof" + (missing.length === 1 ? "" : "s") + "." : rung.level >= 5 ? rung.label + " earned. This is the top rung." : rung.label + " earned. " + (nextLevel > ceiling ? nextLabel + " is held by the task-class ceiling." : rung.cap && rung.cap !== "class" ? nextLabel + " is held by " + (capWords[rung.cap] || "a cap") + "." : nextLabel + " is covered.");
   const byLevel = new Map(ladder.map((entry, index) => [Number.isFinite(entry.level) ? entry.level : index, entry]));
   const currentRow = byLevel.get(rung.level);
   const nextRow = byLevel.get(nextLevel);
@@ -2076,6 +2272,7 @@ function TrustTabBody(props) {
     verdict && verdict.treeHash ? "tree " + String(verdict.treeHash) : "",
     recordedClock ? "recorded " + recordedClock : verdict && Number.isFinite(verdict.ageDays) ? verdict.ageDays + "d ago" : ""
   ].filter(Boolean).join(" \xB7 ");
+  const receiptRows = receipts.length > 0 ? receipts : verdict && verdict.itemId ? [{ itemId: String(verdict.itemId), ok: status === "verified", passed: verdict.passed, total: verdict.total, updatedAt: verdict.recordedAt }] : [];
   return h(
     "div",
     { "data-atl": "trust-tab", "data-item": itemId || void 0 },
@@ -2086,15 +2283,25 @@ function TrustTabBody(props) {
         "div",
         null,
         h("div", { "data-atl": "trust-title" }, "Trust"),
-        h("div", { "data-atl": "trust-sub" }, "Feedback loop \xB7 this session")
+        h("div", { "data-atl": "trust-sub" }, "Feedback loop \xB7 this workspace")
       ),
-      h("button", {
-        type: "button",
-        "data-atl": "recheck-button",
-        "data-emphasis": "primary",
-        disabled: running,
-        onClick: recheck
-      }, running ? "Re-sitting\u2026" : "Re-sit test")
+      h(
+        "div",
+        { "data-atl": "trust-actions" },
+        canAct ? h("button", {
+          type: "button",
+          "data-atl": "evidence-open",
+          "data-emphasis": "ghost",
+          onClick: () => setRecording((value) => !value)
+        }, recording ? "Hide form" : "Record evidence") : null,
+        canAct && selectedBySession ? h("button", {
+          type: "button",
+          "data-atl": "recheck-button",
+          "data-emphasis": "primary",
+          disabled: running,
+          onClick: recheck
+        }, running ? "Re-verifying\u2026" : "Re-verify evidence") : null
+      )
     ),
     h(
       "div",
@@ -2106,7 +2313,7 @@ function TrustTabBody(props) {
         { "data-atl": "ladder" },
         ...visible.map((entry) => {
           const level = Number.isFinite(entry.level) ? entry.level : 0;
-          const name = entry.name || RUNG_NAMES[Math.max(0, Math.min(7, level))];
+          const name = entry.name || RUNG_NAMES[Math.max(0, Math.min(5, level))];
           const isCurrent = level === rung.level;
           const isNext = level === nextLevel && !isCurrent;
           const storedWhy = entry.why && String(entry.why).trim() ? String(entry.why) : "";
@@ -2119,11 +2326,23 @@ function TrustTabBody(props) {
             h("span", { "data-atl": "ladder-meta" }, meta)
           );
         }),
-        h("button", { type: "button", "data-atl": "ladder-more", onClick: () => setAllRungs((value) => !value) }, allRungs ? "Show less" : "Show all 8 rungs")
+        h("button", { type: "button", "data-atl": "ladder-more", onClick: () => setAllRungs((value) => !value) }, allRungs ? "Show less" : "Show all 6 rungs")
       ),
       reason ? h("div", { "data-atl": "trust-why" }, reason) : null
     ),
-    h(
+    showForm ? h(EvidenceForm, {
+      itemId: selectedBySession ? itemId : "",
+      questions: selectedBySession ? questions : [],
+      sessionId: props.sessionId,
+      onDone: canAct ? () => setRecording(false) : void 0
+    }) : null,
+    canAct && !selectedBySession ? h(
+      "div",
+      { "data-atl": "trust-block" },
+      h("div", { "data-atl": "trust-section-title" }, "No receipt selected in this session"),
+      h("p", { "data-atl": "receipt-empty" }, "The ladder is the workspace\u2019s. Pick a receipt below to work on it here, or record evidence.")
+    ) : null,
+    canAct && selectedBySession ? h(
       "div",
       { "data-atl": "trust-block" },
       h(
@@ -2132,52 +2351,56 @@ function TrustTabBody(props) {
         h("div", { "data-atl": "trust-section-title" }, "Receipt " + itemId),
         h("button", { type: "button", "data-atl": "open-receipt-button", "data-emphasis": "ghost", onClick: openReceipt }, receiptText ? "Hide" : "Receipt")
       ),
-      h("div", { "data-atl": "receipt-meta", title: receiptMeta }, receiptMeta),
-      ...questions.map((question, index) => {
-        const state = proofState(question);
-        const missingIndex = questions.findIndex((q) => q && q.status === "missing");
-        const activeRow = openRow === null ? missingIndex >= 0 ? missingIndex : -1 : openRow;
-        const open = activeRow === index;
-        const fact = question && question.key ? String(question.key) + ".md" : question && Array.isArray(question.facts) && question.facts[0] ? shortFact(question.facts[0]) : "";
-        const label = question && question.label ? question.label : EVIDENCE_QUESTIONS[index];
-        return h(
-          "div",
-          { key: "row-" + index, "data-atl": "receipt-item", "data-open": open ? "1" : "0", "data-status": question && question.status ? question.status : "missing" },
-          h(
-            "button",
-            {
-              type: "button",
-              "data-atl": "evidence-row",
-              "data-status": question && question.status ? question.status : "missing",
-              "aria-expanded": open ? "true" : "false",
-              onClick: () => setOpenRow((value) => value === index ? -1 : index)
-            },
-            proofIcon(state),
-            h("span", { "data-atl": "evidence-question" }, label),
-            h("span", { "data-atl": "evidence-chip" }, fact || (state === "missing" ? "no artifact" : "\u2014")),
-            h("span", { "data-atl": "evidence-chevron", "aria-hidden": "true" }, chevronIcon())
-          ),
-          open ? h(
+      h(
+        import_react.default.Fragment,
+        null,
+        h("div", { "data-atl": "receipt-meta", title: receiptMeta }, receiptMeta),
+        ...questions.map((question, index) => {
+          const state = proofState(question);
+          const missingIndex = questions.findIndex((q) => q && q.status === "missing");
+          const activeRow = openRow === null ? missingIndex >= 0 ? missingIndex : -1 : openRow;
+          const open = activeRow === index;
+          const fact = question && question.key ? String(question.key) + ".md" : question && Array.isArray(question.facts) && question.facts[0] ? shortFact(question.facts[0]) : "";
+          const label = question && question.label ? question.label : EVIDENCE_QUESTIONS[index];
+          return h(
             "div",
-            { "data-atl": "evidence-detail" },
-            state !== "ok" && state !== "verified" ? h(
+            { key: "row-" + index, "data-atl": "receipt-item", "data-open": open ? "1" : "0", "data-status": question && question.status ? question.status : "missing" },
+            h(
+              "button",
+              {
+                type: "button",
+                "data-atl": "evidence-row",
+                "data-status": question && question.status ? question.status : "missing",
+                "aria-expanded": open ? "true" : "false",
+                onClick: () => setOpenRow((value) => value === index ? -1 : index)
+              },
+              proofIcon(state),
+              h("span", { "data-atl": "evidence-question" }, label),
+              h("span", { "data-atl": "evidence-chip" }, fact || (state === "missing" ? "no artifact" : "\u2014")),
+              h("span", { "data-atl": "evidence-chevron", "aria-hidden": "true" }, chevronIcon())
+            ),
+            open ? h(
               "div",
-              { "data-atl": "receipt-run" },
-              h("code", { title: "Runs the evidence recheck for " + (itemId || "this receipt") }, "$ /verify")
-            ) : null,
-            h("p", { "data-atl": "evidence-answer-full" }, question && question.answer ? String(question.answer) : "Not run. " + nextLabel + " needs this proof, and nothing else."),
-            state !== "ok" && state !== "verified" ? h("button", { type: "button", "data-atl": "run-it", onClick: recheck }, "Run it") : null
-          ) : null
-        );
-      }),
-      h(ValidTrack, { verdict, status, explain: true }),
+              { "data-atl": "evidence-detail" },
+              state !== "ok" && state !== "verified" ? h(
+                "div",
+                { "data-atl": "receipt-run" },
+                h("code", { title: "Runs the evidence recheck for " + (itemId || "this receipt") }, "$ /verify")
+              ) : null,
+              h("p", { "data-atl": "evidence-answer-full" }, question && question.answer ? String(question.answer) : "Not run. " + nextLabel + " needs this proof, and nothing else."),
+              state !== "ok" && state !== "verified" ? h("button", { type: "button", "data-atl": "run-it", onClick: recheck }, "Run it") : null
+            ) : null
+          );
+        }),
+        h(ValidTrack, { verdict, status, explain: true })
+      ),
       receiptText ? h(ReceiptView, { text: receiptText, onClose: () => setReceiptText("") }) : null
-    ),
-    h(
+    ) : null,
+    receiptRows.length > 0 ? h(
       "div",
       { "data-atl": "trust-block" },
       h("div", { "data-atl": "trust-section-title" }, "Receipts"),
-      ...(receipts.length > 0 ? receipts : verdict ? [{ itemId: String(verdict.itemId), ok: status === "verified", passed: verdict.passed, total: verdict.total, updatedAt: verdict.recordedAt }] : []).slice(0, 5).map((receipt, index) => {
+      ...receiptRows.slice(0, 5).map((receipt, index) => {
         const fullId = String(receipt && receipt.itemId ? receipt.itemId : "");
         const shortId = fullId.length > 18 ? fullId.slice(0, 17) + "\u2026" : fullId;
         const passed = Number.isFinite(receipt && receipt.passed) ? receipt.passed : receipt && receipt.ok ? 5 : 4;
@@ -2187,22 +2410,28 @@ function TrustTabBody(props) {
         const rungLabel = rawRung ? /^L\d/.test(rawRung) ? rawRung : "L" + rawRung : "verified";
         const meta = passed >= total ? [rungLabel, age !== null ? age + "d ago" : ""].filter(Boolean).join(" \xB7 ") : passed + " of " + total;
         return h(
-          "div",
-          { key: "receipt-" + index, "data-atl": "receipt-row" },
+          "button",
+          {
+            key: "receipt-" + index,
+            type: "button",
+            "data-atl": "receipt-row",
+            title: "Work on " + fullId + " in this session",
+            onClick: () => {
+              void postAction({ action: "select-item", itemId: fullId, sessionId: props.sessionId || null });
+            }
+          },
           h("span", { "data-atl": "receipt-id", title: fullId }, shortId),
           h("span", { "data-atl": "receipt-dots" }, ...Array.from({ length: total }, (_, i) => h("span", { key: i, "data-atl": "receipt-dot", "data-on": i < passed ? "1" : "0" }))),
           h("span", { "data-atl": "receipt-meta" }, meta)
         );
       })
-    )
+    ) : null
   );
 }
 var CONFIG_TOGGLES = [
   { key: "verdict", label: "Verdict in chat", desc: "Verdict card after each finished turn", slot: "conversation.chat.turnTail" },
-  { key: "gate", label: "ATL gate", desc: "Asks before calls above the earned rung; rechecks stale evidence first", slot: "tools/pre-execute \xB7 conversation.input.left" },
-  { key: "panel", label: "Session panel section", desc: "Trust section, indicator mark and row details", slot: "conversation.session.panel.*" },
-  { key: "pins", label: "Evidence pins and PR gate (stretch)", desc: "Experimental forge slots; needs Change requests & worktrees", slot: "forge.diff.line.annotation \xB7 card.actions", stretch: true },
-  { key: "tuiField", label: "TUI footer field", desc: "ATL field in the dsh-TUI footer", slot: "tuiStatus.setField" }
+  { key: "gate", label: "Gate indicators", desc: "Show the gate status and approval detail where the host supports them", slot: "conversation.approval.detail \xB7 conversation.input.left" },
+  { key: "panel", label: "Session panel section", desc: "Trust section and row details", slot: "conversation.session.panel.*" }
 ];
 function snapshotToggle(snapshot, id) {
   const config = snapshot && snapshot.config && typeof snapshot.config === "object" ? snapshot.config : null;
@@ -2328,7 +2557,7 @@ function BundleConfig(props) {
       h(
         "span",
         { "data-atl": "toggle-copy" },
-        h("span", { "data-atl": "toggle-label" }, toggle.label, toggle.stretch ? h("span", { "data-atl": "toggle-stretch" }, "stretch") : null),
+        h("span", { "data-atl": "toggle-label" }, toggle.label),
         h("span", { "data-atl": "toggle-desc" }, toggle.desc + " \xB7 " + toggle.slot)
       ),
       h(ToggleRow, { toggle, checked })
@@ -2345,9 +2574,9 @@ function BundleConfig(props) {
         "div",
         null,
         h("span", { "data-atl": "plugin-card-title" }, "Agent Trust Ladder"),
-        h("span", { "data-atl": "plugin-card-version" }, "0.9 \xB7 local")
+        h("span", { "data-atl": "plugin-card-version" }, (typeof __ATL_VERSION__ !== "undefined" ? __ATL_VERSION__ : "dev") + " \xB7 local")
       ),
-      h("div", { "data-atl": "plugin-card-desc" }, "Earned autonomy per agent and path. Verdicts in chat, gates through the host approval card, evidence on diffs (stretch).")
+      h("div", { "data-atl": "plugin-card-desc" }, "Review workspace evidence and the autonomy earned for each task class.")
     ),
     h(
       "div",
@@ -2392,9 +2621,16 @@ function apply(ctx) {
   contribute(ctx, "conversation.chat.turnTail", { id: PACKAGE + "/verdict", order: 0 }, (props) => h(TurnTailCard, { ...props, ctx }));
   contribute(ctx, "conversation.approval.detail", { priority: -1 }, ApprovalDetail);
   contribute(ctx, "conversation.input.left", { id: PACKAGE + "/gate", order: 10 }, GateChip);
+  contribute(ctx, "conversation.input.left", { id: PACKAGE + "/trust-auto", order: 999 }, (props) => h(TrustAutoOpen, { ...props, ctx }));
+  contribute(ctx, "conversation.input.left", { id: PACKAGE + "/trust-open", order: 25 }, (props) => h("button", {
+    type: "button",
+    "data-atl": "trust-open-chip",
+    style: { border: "1px solid currentColor", borderRadius: 8, padding: "2px 8px", background: "transparent", color: "inherit", fontSize: 12, cursor: "pointer" },
+    onClick: () => openTrustTab(ctx, null)
+  }, "Trust"));
   contribute(ctx, "conversation.input.left", { id: PACKAGE + "/verify", order: 20 }, VerifyChip);
   contribute(ctx, "conversation.input.dock", { id: PACKAGE + "/recheck", order: 0 }, RecheckDock);
-  contribute(ctx, "conversation.session.panel.section", { id: SECTION_ID, order: 100, label: () => "Trust" }, TrustSection);
+  contribute(ctx, "conversation.session.panel.section", { id: SECTION_ID, order: 100, label: () => "Trust" }, (props) => h(TrustSection, { ...props, ctx }));
   contribute(ctx, "conversation.session.panel.section.actions", { key: SECTION_ID }, SectionCount);
   contribute(ctx, "conversation.session.panel.indicator", { id: PACKAGE + "/panel", order: 30 }, PanelIndicator);
   contribute(ctx, "conversation.chat.commandview", { key: "trust" }, commandView(ctx, "trust", true));
@@ -2417,7 +2653,7 @@ function apply(ctx) {
   contribute(ctx, "plugins.bundle.config", { key: PACKAGE }, BundleConfig);
 }
 
-// plugins/deepseek-client.mjs
+// ../atl-marketplace/deepseek/plugins/deepseek-client.mjs
 var h2 = import_react2.default.createElement;
 var PANEL = "atl-control-plane";
 var SURFACE_LABELS = [
@@ -2687,6 +2923,21 @@ function AtlConfig(ctx) {
     report ? h2("ul", { "aria-label": "ATL host integration status" }, ...items.map(([name, value]) => h2("li", { key: name }, h2("strong", null, `${name}: `), value))) : null
   );
 }
+function registerTasksOpener(ctx) {
+  const sidebar = optionalClientService(ctx, "sidebarRight");
+  if (!sidebar || typeof sidebar.openTab !== "function") return;
+  const style = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 26, height: 26, padding: 0, border: 0, borderRadius: 6, background: "transparent", cursor: "pointer", opacity: 0.72 };
+  const icon = h2(
+    "svg",
+    { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
+    h2("path", { d: "M3 4h10M3 8h10M3 12h6" })
+  );
+  ctx.slots.inject("conversation.input.left", () => ctx.slots.register({
+    name: "conversation.input.left",
+    id: "@depie99/atl-plugin/tasks-opener",
+    order: 30
+  }, () => h2("button", { type: "button", "aria-label": "Open ATL Tasks", title: "Open the ATL Tasks tab", onClick: () => sidebar.openTab("atl-tasks"), style }, icon)));
+}
 function AtlTasksTab(ctx) {
   const nativePanel = optionalClientService(ctx, "panel");
   const [state, setState] = (0, import_react2.useState)({ loading: true, error: "", tasks: [] });
@@ -2712,7 +2963,7 @@ function AtlTasksTab(ctx) {
         const envelope = await response.json();
         if (!response.ok) throw new Error(envelope.error || `ATL snapshot failed (${response.status})`);
         const payload = nativePanel ? null : JSON.parse(atob(envelope.body || "e30="));
-        const tasks = nativePanel ? envelope.tasks : Object.values(payload.snapshot?.state?.tasks || payload.snapshot?.tasks || {});
+        const tasks = nativePanel ? envelope.tasks : Object.values(payload.state?.tasks || payload.snapshot?.state?.tasks || payload.snapshot?.tasks || {});
         if (!Array.isArray(tasks)) throw new Error("ATL did not return a task list.");
         if (!stopped) setState({ loading: false, error: "", tasks });
         failures = 0;
@@ -2749,7 +3000,7 @@ function AtlTasksTab(ctx) {
     { style: { padding: 16, color: "inherit", overflow: "auto", maxHeight: "100%" }, "aria-label": "ATL task status" },
     h2("header", { style: { display: "flex", alignItems: "center", gap: 10 } }, h2("h2", { style: { flex: 1 } }, "ATL Tasks"), nativePanel ? null : h2("button", { type: "button", onClick: () => ctx.layout.selectPanel(PANEL), style: buttonStyle }, "Open task workspace")),
     state.loading ? h2("p", { role: "status" }, "Loading tasks\u2026") : null,
-    state.error ? h2("p", { role: "alert", style: { color: "#c44" } }, state.error) : null,
+    state.error ? h2("p", { role: "alert" }, state.error) : null,
     !state.loading && !state.error ? h2("p", null, `${active.length} active \xB7 ${state.tasks.length - active.length} completed`) : null,
     h2("ul", { style: { listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 } }, ...active.map((task) => h2("li", { key: task.id, style: { border: "1px solid color-mix(in srgb, currentColor 18%, transparent)", borderRadius: 8, padding: 10 } }, h2("strong", null, task.id), h2("span", { style: { marginLeft: 8, opacity: 0.7 } }, task.status), h2("div", { style: { marginTop: 4, overflowWrap: "anywhere" } }, task.title || "Untitled task")))),
     !state.loading && !state.error && !active.length ? h2("p", null, "No active tasks in this workspace.") : null
@@ -2841,17 +3092,39 @@ async function captureMessage({ sessionId, messageId, kind, text }) {
   return payload;
 }
 var CAPTURE_KINDS = [["plan", "Standard spec"], ["task", "Quick task"], ["investigate", "Bug investigation"], ["verify", "Verification"]];
-var captureIcon = h2(
-  "svg",
-  { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
-  h2("path", { d: "M6 2.5h4.2L13 5.3v6.2a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z" }),
-  h2("path", { d: "M10.2 2.5v2.8H13" }),
-  h2("path", { d: "M7 8.4 10.6 4.8M8.2 4.8h2.6v2.6" })
-);
-function SendToAtlAction({ sessionId, messageId, useChat }) {
+var CAPTURE_STYLE_ID = "atl-capture-styles";
+function ensureCaptureStyles() {
+  if (typeof document === "undefined" || document.getElementById(CAPTURE_STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = CAPTURE_STYLE_ID;
+  style.textContent = [
+    ".atl-cap{--atl-accent:var(--dsw-alias-state-business-primary);--atl-accent-strong:var(--dsw-alias-button-primary-fill);--atl-accent-bg:var(--dsw-alias-bg-layer-2);position:relative;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}",
+    ".atl-cap-glyph{font-size:14px;font-weight:700;line-height:1}",
+    ".atl-cap-trigger{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer;opacity:.72}",
+    ".atl-cap-trigger:hover,.atl-cap-trigger:focus-visible{background:var(--atl-accent-bg);color:var(--atl-accent);opacity:1;outline:none}",
+    ".atl-cap-trigger:focus-visible{box-shadow:0 0 0 2px var(--atl-accent)}",
+    ".atl-cap-menu{position:absolute;bottom:calc(100% + 6px);left:0;min-width:196px;padding:5px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l1);border-radius:10px;box-shadow:0 12px 32px color-mix(in srgb,var(--dsw-alias-label-primary) 22%,transparent);z-index:40}",
+    ".atl-cap-item{display:block;width:100%;text-align:start;padding:7px 10px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer}",
+    ".atl-cap-item:hover,.atl-cap-item:focus-visible{background:var(--atl-accent-bg);color:var(--atl-accent);outline:none}",
+    ".atl-cap-card{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:6px 8px 6px 10px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);border-inline-start:3px solid var(--atl-accent);border-radius:8px;color:var(--dsw-alias-label-primary);font-size:12px}",
+    ".atl-cap-main{display:flex;align-items:baseline;gap:8px;min-width:0}",
+    ".atl-cap-title{font-weight:600;color:var(--atl-accent)}",
+    ".atl-cap-kind{color:var(--dsw-alias-label-secondary);font-size:11.5px}",
+    ".atl-cap-id{color:var(--dsw-alias-label-secondary);font-size:10.5px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".atl-cap-actions{display:inline-flex;align-items:center;gap:8px}",
+    ".atl-cap-link{border:0;background:transparent;color:var(--atl-accent);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;padding:0}",
+    ".atl-cap-link:hover{color:var(--atl-accent-strong);text-decoration:underline}",
+    ".atl-cap-link.muted{color:var(--dsw-alias-label-tertiary);font-weight:400}",
+    ".atl-cap-hint{color:var(--dsw-alias-label-tertiary);font-size:10.5px}",
+    ".atl-cap-error{color:var(--dsw-alias-state-error-primary);font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+  ].join("\n");
+  document.head.appendChild(style);
+}
+var captureIcon = h2("span", { className: "atl-cap-glyph", "aria-hidden": true }, "\u25C7");
+function SendToAtlAction({ sessionId, messageId, useChat, canOpenPanel, onOpenPanel }) {
   const [open, setOpen] = (0, import_react2.useState)(false);
   const [busy, setBusy] = (0, import_react2.useState)(false);
-  const [note, setNote] = (0, import_react2.useState)("");
+  const [saved, setSaved] = (0, import_react2.useState)(null);
   const [error, setError] = (0, import_react2.useState)("");
   const text = typeof useChat === "function" ? useChat((snapshot) => {
     for (const node of snapshot.nodes.values()) {
@@ -2864,26 +3137,28 @@ function SendToAtlAction({ sessionId, messageId, useChat }) {
     return "";
   }) : "";
   if (!text) return null;
+  ensureCaptureStyles();
   const send = async (kind) => {
     setOpen(false);
     setBusy(true);
     setError("");
-    setNote("");
+    setSaved(null);
     try {
       const result = await captureMessage({ sessionId, messageId, kind, text });
-      setNote(result.existed ? "Already saved" : "Saved");
+      const label = CAPTURE_KINDS.find(([value]) => value === kind)?.[1] || kind;
+      setSaved({ id: result.draft.id, label, existed: result.existed });
     } catch (failure) {
       setError(failure.message);
     } finally {
       setBusy(false);
     }
   };
-  const iconButton = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 26, height: 26, padding: 0, border: 0, borderRadius: 6, background: "transparent", color: "inherit", cursor: busy ? "progress" : "pointer", opacity: busy ? 0.4 : 0.72 };
   return h2(
     "span",
-    { style: { position: "relative", display: "inline-flex", alignItems: "center", gap: 6 } },
+    { className: "atl-cap" },
     h2("button", {
       type: "button",
+      className: "atl-cap-trigger",
       "aria-label": "Send to ATL",
       "aria-haspopup": "menu",
       "aria-expanded": open,
@@ -2892,30 +3167,53 @@ function SendToAtlAction({ sessionId, messageId, useChat }) {
       onClick: () => setOpen((value) => !value),
       onKeyDown: (event) => {
         if (event.key === "Escape") setOpen(false);
-      },
-      style: iconButton
+      }
     }, busy ? h2("span", { style: { fontSize: 11 } }, "\u2026") : captureIcon),
-    open ? h2("div", {
-      role: "menu",
-      "aria-label": "Send to ATL target",
-      style: { position: "absolute", bottom: "calc(100% + 6px)", left: 0, minWidth: 168, padding: 4, border: "1px solid color-mix(in srgb, currentColor 22%, transparent)", borderRadius: 8, background: "Canvas", color: "CanvasText", boxShadow: "0 8px 24px rgba(0, 0, 0, 0.18)", zIndex: 30 }
-    }, ...CAPTURE_KINDS.map(([value, label]) => h2("button", {
-      key: value,
-      role: "menuitem",
-      type: "button",
-      onClick: () => send(value),
-      style: { display: "block", width: "100%", textAlign: "start", padding: "6px 10px", border: 0, borderRadius: 6, background: "transparent", color: "inherit", font: "inherit", fontSize: 12, cursor: "pointer" }
-    }, label))) : null,
-    note ? h2("span", { role: "status", style: { fontSize: 11, opacity: 0.7 } }, note) : null,
-    error ? h2("span", { role: "alert", title: error, style: { fontSize: 11, color: "#c44", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, "Failed") : null
+    open ? h2(
+      "div",
+      { role: "menu", className: "atl-cap-menu", "aria-label": "Send to ATL target" },
+      ...CAPTURE_KINDS.map(([value, label]) => h2("button", {
+        key: value,
+        role: "menuitem",
+        type: "button",
+        className: "atl-cap-item",
+        onClick: () => send(value)
+      }, label))
+    ) : null,
+    saved ? h2(
+      "span",
+      { className: "atl-cap-card", role: "status" },
+      h2(
+        "span",
+        { className: "atl-cap-main" },
+        h2("span", { className: "atl-cap-title" }, "Sent to ATL"),
+        h2("span", { className: "atl-cap-kind" }, saved.label),
+        h2("code", { className: "atl-cap-id", title: saved.id }, saved.id.length > 20 ? saved.id.slice(0, 20) + "\u2026" : saved.id)
+      ),
+      h2(
+        "span",
+        { className: "atl-cap-actions" },
+        canOpenPanel ? h2("button", { type: "button", className: "atl-cap-link", onClick: onOpenPanel }, "Open ATL panel") : h2("span", { className: "atl-cap-hint" }, "Enable Control Plane to open it"),
+        h2("button", { type: "button", className: "atl-cap-link muted", "aria-label": "Dismiss", onClick: () => setSaved(null) }, "\xD7")
+      )
+    ) : null,
+    error ? h2("span", { role: "alert", className: "atl-cap-error", title: error }, "Failed") : null
   );
 }
-function registerSendToAtl(ctx) {
+function registerSendToAtl(ctx, canOpenPanel = false) {
+  const layout = optionalClientService(ctx, "layout");
+  const openPanel = () => {
+    try {
+      layout?.selectPanel?.(PANEL);
+    } catch {
+    }
+  };
+  const Bound = (props) => h2(SendToAtlAction, { ...props, canOpenPanel, onOpenPanel: openPanel });
   ctx.slots.inject("conversation.chat.assistant-actions", () => ctx.slots.register({
     name: "conversation.chat.assistant-actions",
     id: "@depie99/atl-plugin/capture",
     order: 30
-  }, SendToAtlAction));
+  }, Bound));
 }
 function readSettings() {
   try {
@@ -2927,21 +3225,6 @@ function readSettings() {
     return null;
   }
 }
-function registerTasksOpener(ctx) {
-  const sidebar = optionalClientService(ctx, "sidebarRight");
-  if (!sidebar || typeof sidebar.openTab !== "function") return;
-  const style = { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 26, height: 26, padding: 0, border: 0, borderRadius: 6, background: "transparent", color: "inherit", cursor: "pointer", opacity: 0.72 };
-  const icon = h2(
-    "svg",
-    { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
-    h2("path", { d: "M3 4h10M3 8h10M3 12h6" })
-  );
-  ctx.slots.inject("conversation.input.left", () => ctx.slots.register({
-    name: "conversation.input.left",
-    id: "@depie99/atl-plugin/tasks-opener",
-    order: 30
-  }, () => h2("button", { type: "button", "aria-label": "Open ATL Tasks", title: "Open the ATL Tasks tab", onClick: () => sidebar.openTab("atl-tasks"), style }, icon)));
-}
 function registerSurfaces(ctx, surfaces = {}) {
   if (surfaces.controlPlane === true) {
     ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: PANEL }, AtlPanel));
@@ -2952,7 +3235,7 @@ function registerSurfaces(ctx, surfaces = {}) {
     ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({ name: "sidebar.right.pane.tab", key: "@depie99/atl-plugin/tasks" }, () => AtlTasksTab(ctx)));
     registerTasksOpener(ctx);
   }
-  if (surfaces.sendToAtl === true) registerSendToAtl(ctx);
+  if (surfaces.sendToAtl === true) registerSendToAtl(ctx, surfaces.controlPlane === true);
   if (surfaces.approvalCard === true) registerApprovalCard(ctx);
 }
 function apply2(ctx) {
