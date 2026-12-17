@@ -120,12 +120,12 @@ export function registryPath() {
 export function loadUserProviders() {
   const file = registryPath();
   if (process.platform !== "win32") {
-    // Tighten a looser registry when the OS lets us. A read-only or foreign-owned
-    // file must still be readable: failing to chmod is not a reason to break
-    // every provider surface, so only a real stat failure other than ENOENT is
-    // reported.
     try {
       const mode = fs.statSync(file).mode & 0o777;
+      // Tighten a looser registry when the OS lets us. A read-only or foreign-owned
+      // file must still be readable: failing to chmod is not a reason to break
+      // every provider surface, so only a real stat failure other than ENOENT is
+      // reported.
       if ((mode & 0o077) !== 0) {
         try { fs.chmodSync(file, 0o600); } catch { /* best effort on read-only mounts */ }
       }

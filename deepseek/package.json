@@ -1,12 +1,12 @@
 {
   "name": "@depie99/atl-plugin",
-  "version": "0.6.32",
+  "version": "0.6.33",
   "description": "Full ATL: engineering skills, workflows, persistent tasks, bounded execution and the local Control Plane.",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=22",
-    "dsh": ">=0.2.3-alpha.3 <0.3.0"
+    "dsh": "0.2.3-alpha.4 || 0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2"
   },
   "files": [
     "atl-release.json",

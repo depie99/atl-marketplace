@@ -37,13 +37,13 @@ export function apply(ctx, config = {}) {
   catch (error) { integrationReport = { error: error.message }; }
   integrationReport.nativePanel = config.nativePanel === true;
   console.info('[ATL] host integrations', JSON.stringify(integrationReport));
+  ctx.inject?.(['connection'], child => registerDeepSeekPanel(child, host, ctx, integrationReport));
   // Ali's trust ladder ships inside this plugin: one install, one name. It
   // needs the host services; a profile without them keeps the tool-only shape.
   ctx.inject?.(['connection', 'commands', 'jobs'], child => {
     try { applyTrustHost(child, {}); }
     catch (error) { console.error('[ATL] trust host unavailable', error.message); }
   });
-  ctx.inject?.(['connection'], child => registerDeepSeekPanel(child, host, ctx, integrationReport));
   for (const tool of pluginTools) {
     ctx.tools.register({
       name: tool.name,

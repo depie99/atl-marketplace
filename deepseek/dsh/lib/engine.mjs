@@ -32,6 +32,7 @@
 // Dependency-free: Node 22 stdlib only. No DSH imports.
 // ============================================================================
 
+import { createHash } from "node:crypto";
 import { openLedger } from "./ledger.mjs";
 import * as policy from "./policy.mjs";
 import { questionLabel } from "./format.mjs";
@@ -43,6 +44,7 @@ import {
   recordGateDecision,
   recordSelection,
   recordToggle,
+  recordToast,
 } from "./store.mjs";
 
 export const JOB_KIND = "atl-verify";
@@ -103,6 +105,9 @@ export function earnedRung(item, snapshot, options) {
     root: opts.root,
     irreversible: Boolean(opts.irreversible),
     assessed: assessed,
+    // Verified-status evidence the snapshot cannot trace to a real verifier is
+    // self-attested (store stamps verdict.verified === false) and caps at L2.
+    selfAttested: status === "verified" && snapshot && snapshot.verdict && snapshot.verdict.verified === false,
   });
 }
 
@@ -129,6 +134,10 @@ function normalizedVerdict(itemId, value) {
       treeHash: value.treeHash === undefined ? null : value.treeHash,
       passed: value.passed,
       total: value.total,
+      // Whether a real verifier ran. Absent (a test seam or legacy verdict)
+      // reads as verifier-backed; only an explicit false marks self-attested
+      // evidence, which caps promotion at L2.
+      verified: typeof value.verified === "boolean" ? value.verified : undefined,
       // Test seam: an injected recheck may state the rung it earned so break
       // tests can model S1 without writing ledger evidence.
       earnedLevel: Number.isInteger(value.earnedLevel) ? value.earnedLevel : undefined,
@@ -159,6 +168,7 @@ async function rebindStale(ledger, itemId, tree) {
       question: stale[i].question,
       answer: stale[i].answer,
       artifact: stale[i].artifact,
+      artifactHash: stale[i].artifactHash,
       treeHash: tree,
     });
   }
@@ -191,6 +201,9 @@ async function defaultVerify(options) {
   var ledger = options.ledger;
   var tree = ledger.treeHash();
   var verdict = freshnessVerdict(ledger, options.itemId, tree);
+  // Freshness-only: no check ran, so this verdict is self-attested evidence.
+  // It may still pass (all five answers fresh) but promotion caps at L2.
+  verdict.verified = false;
   if (verdict.ok) return verdict;
   if (/^stale evidence/.test(String(verdict.detail || ""))) {
     verdict.detail = verdict.detail + " - configure verifyCommand or re-record the answers after running the checks";
@@ -198,24 +211,33 @@ async function defaultVerify(options) {
   return verdict;
 }
 
+export function evidenceHash(record) {
+  return createHash("sha256").update(JSON.stringify(record?.evidence ?? [])).digest("hex");
+}
+
 async function verifyOnce(options) {
   var custom = options.verify;
   if (typeof custom === "function") {
+    const ledger = options.ledger;
+    const before = ledger.treeHash();
+    const originalAnswers = evidenceHash(ledger.read().state.items[options.itemId]);
     var result = await custom({
       itemId: options.itemId,
-      ledger: options.ledger,
-      treeHash: options.ledger.treeHash(),
-      evidence: options.ledger.evidence(options.itemId),
-      missing: options.ledger.missingQuestions(options.itemId),
+      ledger,
+      treeHash: before,
+      evidence: ledger.evidence(options.itemId),
+      missing: ledger.missingQuestions(options.itemId),
     });
     var verdict = normalizedVerdict(options.itemId, result);
     if (!verdict.ok) return verdict;
-    // The configured verifier ran on this tree, so stale answers may be bound to
-    // it; all five answers still have to be present and fresh afterwards.
-    var tree = options.ledger.treeHash();
+    var tree = ledger.treeHash();
+    if (tree !== before || originalAnswers !== evidenceHash(ledger.read().state.items[options.itemId])) {
+      return { ok: false, detail: "The workspace tree or evidence changed during verification. Re-run the verifier." };
+    }
     await rebindStale(options.ledger, options.itemId, tree);
     var fresh = freshnessVerdict(options.ledger, options.itemId, tree);
     if (!fresh.ok) return fresh;
+    const checkedAnswers = evidenceHash(ledger.read().state.items[options.itemId]);
     return {
       ok: true,
       itemId: options.itemId,
@@ -224,6 +246,10 @@ async function verifyOnce(options) {
       treeHash: tree,
       passed: 5,
       total: 5,
+      verified: true,
+      verifierHash: result?.verifierHash,
+      // Completion requires answers already bound to this run’s tree.
+      evidenceHash: originalAnswers === checkedAnswers ? checkedAnswers : undefined,
       earnedLevel: verdict.earnedLevel,
     };
   }
@@ -258,15 +284,11 @@ async function performRecheck(options) {
   } catch (error) {
     record = null;
   }
-  var rung = policy.rungFor({
-    record: record,
-    status: verdict.ok ? "verified" : "failed",
-    taskClass: options.taskClass || policy.DEFAULT_TASK_CLASS,
-  });
   var resolved = normalizedVerdict(itemId, verdict);
   // Any passing recheck earns L3, not only the one the gate runs: a manual
   // /verify that re-proves all five answers must raise the stored rung too, or
   // the next edit re-asks despite verified evidence. Caps still apply.
+  var earned = null;
   if (resolved.ok) {
     try {
       var taskClass = options.taskClass || policy.DEFAULT_TASK_CLASS;
@@ -276,7 +298,13 @@ async function performRecheck(options) {
         status: "verified",
         taskClass: taskClass,
         assessed: Math.max(base.assessed, policy.EDIT_REQUIRED_LEVEL),
+        // A freshness-only pass (no verifier) promotes at most to the command
+        // tier: the agent cannot certify its own work past L2.
+        selfAttested: resolved.verified === false,
       });
+      // Assigned before the write so the receipt label below is correct even
+      // when the best-effort rung write fails.
+      earned = promoted;
       if (promoted.level > base.assessed) {
         await ledger.setRung({
           item: itemId,
@@ -289,6 +317,24 @@ async function performRecheck(options) {
       // Promotion is best effort; the verdict below still stands.
     }
   }
+  // The receipt's label states what THIS recheck actually earned — the
+  // promotion target (self-attested cap included), not the stored rung read
+  // before promotion. Computing it from the pre-recheck record made the
+  // toast announce rungs the recheck never earned (live, 2026-12-09: a
+  // self-attested pass on an L3 receipt toasted "earns L3").
+  var rung = resolved.ok && earned
+    ? policy.rungFor({
+        record: record,
+        status: "verified",
+        taskClass: options.taskClass || policy.DEFAULT_TASK_CLASS,
+        assessed: earned.level,
+        selfAttested: resolved.verified === false,
+      })
+    : policy.rungFor({
+        record: record,
+        status: "failed",
+        taskClass: options.taskClass || policy.DEFAULT_TASK_CLASS,
+      });
   // The card in chat is a receipt of THIS recheck, not a live view: freeze the
   // per-question state here so the story does not change under the reader when
   // the agent edits the tree a moment later. The Trust tab keeps the live view.
@@ -314,8 +360,14 @@ async function performRecheck(options) {
     payload: {
       jobId: jobId,
       ok: resolved.ok,
+      // Whether a real verifier produced this verdict; the projection reads it
+      // to separate verifier-backed evidence from self-attested (capped L2).
+      verified: resolved.verified === false ? false : true,
       detail: resolved.detail === undefined ? null : resolved.detail,
       treeHash: resolved.treeHash === undefined ? null : resolved.treeHash,
+      evidenceHash: verdict.evidenceHash,
+      verifierHash: verdict.verifierHash,
+      sessionId: options.sessionId,
       by: record && record.by ? record.by : null,
       earnedLabel: rung.label,
       scope: record && record.scope ? record.scope : (record && record.title ? record.title : null),
@@ -355,6 +407,7 @@ export function startRecheck(itemId, options) {
       job: job,
       now: input.now,
       ttlMs: input.ttlMs,
+      sessionId: input.sessionId,
       verify: input.verify,
       taskClass: input.taskClass,
     }).then(finish, function (error) {
@@ -385,6 +438,7 @@ export function startRecheck(itemId, options) {
               // commit id to a model and invites it to go looking for it.
               result: verdict.ok
                 ? id + " recheck passed: " + (Number.isFinite(verdict.passed) ? verdict.passed : 5) + " of 5 answers verified"
+                  + (verdict.verified === false ? " (self-attested: no verifier ran, capped at L2)" : "")
                 : id + " recheck failed: " + (verdict.detail || "the verifier did not pass"),
             };
           });
@@ -421,6 +475,12 @@ export function proposedChange(args, limit) {
   var max = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 600;
   function textOf(value) {
     return typeof value === "string" ? value : (value === undefined || value === null ? "" : String(value));
+  }
+  // A command call has no old/new pair: show the command itself so the card
+  // names exactly what would run.
+  var commandText = (textOf(input.command) || textOf(input.code)).replace(/^\s+|\s+$/g, "");
+  if (commandText) {
+    return commandText.length > max ? commandText.slice(0, max) + "\n\u2026" : commandText;
   }
   var removed = textOf(input.old_string !== undefined ? input.old_string : input.oldText);
   var added = textOf(input.new_string !== undefined ? input.new_string : input.newText);
@@ -473,9 +533,15 @@ function gateReason(context) {
   var earned = context.earned;
   var itemId = context.itemId;
   var by = record && record.by ? String(record.by) : "the agent";
-  var verb = classified.action === "edit" ? "edit" : String(classified.action || "act on");
-  var path = shortPath(classified.path, context.root);
-  var held = "Held: " + by + " needs L" + String(classified.requiredLevel) + " to " + verb + " " + path
+  var commandText = classified.action === "command" && context.args && typeof context.args.command === "string"
+    ? context.args.command.replace(/\s+$/, "")
+    : "";
+  if (commandText.length > 80) commandText = commandText.slice(0, 80) + "\u2026";
+  var verb = classified.action === "edit" ? "edit"
+    : classified.action === "command" ? "run " + (commandText || "a command")
+    : String(classified.action || "act on");
+  var held = "Held: " + by + " needs L" + String(classified.requiredLevel) + " to " + verb
+    + (classified.action === "edit" ? " " + shortPath(classified.path, context.root) : "")
     + "; ATL has earned " + earned.label + ".";
   var questions = context.snapshot && Array.isArray(context.snapshot.questions) ? context.snapshot.questions : [];
   var missing = questions.filter(function (q) { return q && q.status === "missing"; }).map(function (q) { return q.label; });
@@ -507,10 +573,15 @@ function gateReason(context) {
     }
   }
   var missingText = "Missing: " + parts.join("; ") + "." + detail;
-  var unblock = "Unblock: " + (recheck && recheck.ok
-    ? "raise the task-class ceiling for this path or record owner approval"
-    : "record " + (missing.length > 0 ? missing[0] : "a fresh answer") + " evidence for " + itemId
-      + " (or run a passing recheck) so L" + String(classified.requiredLevel) + " is earned") + ".";
+  var unblock = "Unblock: " + (earned.cap === "self-attested"
+    ? "configure verifyCommand for this workspace and run a passing recheck so L"
+      + String(classified.requiredLevel) + " is earned"
+    : earned.cap === "irreversibility"
+      ? "approve this command once in the approval card - the irreversibility cap never lets evidence cover it"
+      : recheck && recheck.ok
+        ? "raise the task-class ceiling for this path or record owner approval"
+        : "record " + (missing.length > 0 ? missing[0] : "a fresh answer") + " evidence for " + itemId
+          + " (or run a passing recheck) so L" + String(classified.requiredLevel) + " is earned") + ".";
   return held + " " + missingText + " " + unblock;
 }
 
@@ -531,7 +602,10 @@ export async function evaluateGate(options) {
     var root = typeof input.root === "string" && input.root.length > 0 ? input.root : null;
     if (!root) return undefined;
     var classified = policy.classify({ toolName: input.toolName, args: input.args });
-    if (classified.action !== "edit") return undefined;
+    // Edits need L3 and commands need L2; read-only and unknown tools stay a
+    // passthrough. Before this branch a command could never reach the gate —
+    // `rm -rf` was classified and then ignored (audit F2, 2026-12-08).
+    if (classified.action !== "edit" && classified.action !== "command") return undefined;
     var now = nowFunction(input.now);
     var config = input.config && typeof input.config === "object" ? input.config : {};
     var sessionId = input.sessionId === undefined ? null : input.sessionId;
@@ -615,9 +689,10 @@ export async function evaluateGate(options) {
       }));
     }
     if (recheck && Number.isInteger(recheck.earnedLevel) && recheck.earnedLevel >= 0 && recheck.earnedLevel <= 7) {
+      var clamped = Math.min(5, recheck.earnedLevel);
       earned = Object.assign({}, earned, {
-        level: recheck.earnedLevel,
-        label: policy.labelForLevel(recheck.earnedLevel) || earned.label,
+        level: clamped,
+        label: policy.labelForLevel(clamped) || earned.label,
       });
     }
     // Promotion is persisted, not just returned: without it every later edit
@@ -660,6 +735,7 @@ export async function evaluateGate(options) {
       stale: stale,
       root: root,
       snapshot: after,
+      args: input.args,
     });
     await appendGate(ledger, {
       status: "pending",
@@ -686,9 +762,11 @@ export async function evaluateGate(options) {
     var gapLabel = questionsAfter
       .filter(function (q) { return q && (q.status === "failed" || q.status === "missing"); })
       .map(function (q) { return q.label; })[0] || null;
-    var displayVerb = classified.action === "edit" ? "edit" : String(classified.action || "act on");
-    var displayPath = shortPath(classified.path, root);
-    var display = "Needs L" + String(classified.requiredLevel) + " to " + displayVerb + " " + displayPath
+    var displayVerb = classified.action === "edit" ? "edit"
+      : classified.action === "command" ? "run " + (changePreview || "a command")
+      : String(classified.action || "act on");
+    var displayPath = classified.action === "edit" ? " " + shortPath(classified.path, root) : "";
+    var display = "Needs L" + String(classified.requiredLevel) + " to " + displayVerb + displayPath
       + ". Your licence is " + String(earned.label) + ".";
     if (gapLabel) display += " Missing: " + gapLabel + ".";
     return { kind: "ask", reason: reason, displayReason: { en: display }, preview: changePreview };
@@ -701,4 +779,4 @@ export async function evaluateGate(options) {
 // ---- audit events used by the routes and commands -------------------------
 // The writers live in store.mjs (the projection and its append-only UI state
 // belong together); engine re-exports them so the plugin has one import site.
-export { recordSelection, recordToggle, recordGateDecision };
+export { recordSelection, recordToggle, recordToast, recordGateDecision };
