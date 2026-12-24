@@ -386,8 +386,15 @@ function isDelegated(agent) {
   return agent?.session?.header?.origin === "subagent";
 }
 
-function guardDenial(reason, code = "ATL_TOOL_CEILING") {
+export function guardDenial(reason, code = "ATL_TOOL_CEILING") {
   return { reason, info: { name: "AtlPolicyError", code } };
+}
+
+// #174: a refusal backed by a real task-class ceiling comparison shares one
+// message so the operator sees which class bound the action and both levels.
+export function ceilingRefusalMessage(taskClass, ceiling, requiredLevel) {
+  return "ATL's " + taskClass + " ceiling L" + ceiling + " does not delegate this action." +
+    " This action requires L" + requiredLevel + ".";
 }
 
 function relativeTarget(root, target) {
@@ -476,14 +483,20 @@ function hardDenial(ctx, config, root, exec, checkReceipt) {
     }
     for (const candidate of [requested, canonical]) {
       const taskClass = policy.taskClassForPath(candidate);
-      if (requiredLevel > policy.classCeiling(taskClass)) {
-        return guardDenial("ATL's " + taskClass + " ceiling does not delegate this action.");
+      const ceiling = policy.classCeiling(taskClass);
+      if (requiredLevel > ceiling) {
+        return guardDenial(ceilingRefusalMessage(taskClass, ceiling, requiredLevel));
       }
     }
   }
-  if (!Object.hasOwn(policy.TASK_CLASSES, config.taskClass) ||
-      requiredLevel > Math.min(policy.classCeiling(config.taskClass), policy.classCeiling(action.taskClass))) {
-    return guardDenial("ATL's task-class ceiling does not delegate this action.");
+  const configCeiling = policy.classCeiling(config.taskClass);
+  const actionCeiling = policy.classCeiling(action.taskClass);
+  const ceiling = Math.min(configCeiling, actionCeiling);
+  // Name the class that bound the comparison: the workspace's declared class
+  // unless the action's own class caps lower (#174).
+  if (!Object.hasOwn(policy.TASK_CLASSES, config.taskClass) || requiredLevel > ceiling) {
+    return guardDenial(ceilingRefusalMessage(
+      ceiling === configCeiling ? config.taskClass : action.taskClass, ceiling, requiredLevel));
   }
   if (completionField && checkReceipt) {
     const target = args[completionField];
