@@ -35,7 +35,7 @@ import {
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 4, 12, 0, 0);
 const SNAPSHOT_KEYS = [
-  "config", "gates", "healthy", "jobs", "questions", "receipt", "recheck",
+  "config", "gates", "healthy", "jobs", "lanes", "questions", "receipt", "recheck",
   "rung", "sessionId", "sessionMarker", "toast", "trustTab", "turnReceipt", "verdict", "version",
 ];
 

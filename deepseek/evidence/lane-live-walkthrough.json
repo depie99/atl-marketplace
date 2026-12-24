@@ -1,0 +1,72 @@
+{
+  "testedAt": "2026-12-24T06:59:54.702Z",
+  "testedRevision": "c9d976df42a434adaaddc238d0440eb8fe04ff8e",
+  "workingTreeChanges": [
+    "M deepseek/atl-release.json",
+    " M deepseek/dsh/lib/format.mjs",
+    " M deepseek/dsh/lib/store.mjs",
+    " M deepseek/dsh/packaging/build-atl-trust-package.mjs",
+    " M deepseek/dsh/test/store_test.mjs",
+    " M deepseek/dsh/web/styles.mjs",
+    " M deepseek/plugin-ui/deepseek-client.js",
+    " M deepseek/plugins/atl-trust-client.mjs",
+    " M deepseek/plugins/atl-trust-host.mjs",
+    "?? deepseek/dsh/QA-REVIEW-POLICY.md",
+    "?? deepseek/dsh/lib/lanes.mjs",
+    "?? deepseek/dsh/test/lane_live_entry.mjs",
+    "?? deepseek/dsh/test/lane_live_walkthrough.mjs",
+    "?? deepseek/dsh/test/lane_review_policy_test.mjs",
+    "?? deepseek/evidence/"
+  ],
+  "environment": {
+    "node": "v24.23.0",
+    "platform": "win32 x64",
+    "browser": "Playwright Chromium (headless)",
+    "workspace": "D:\\AgentData\\Temp\\atl-lane-live-XqBa4Z"
+  },
+  "cases": [
+    {
+      "name": "live: create fresh lane in Trust tab",
+      "status": "PASS",
+      "expected": "new lane shows L0, 100% review, reason",
+      "observed": "lane-card shows L0 · 100% review · new-lane reason"
+    },
+    {
+      "name": "live: promotion boundary at 5 clean outcomes",
+      "status": "PASS",
+      "expected": "4 cleans stay L0; 5th promotes to L1 80%",
+      "observed": "Trust tab shows L1 · 80% review · promoted reason"
+    },
+    {
+      "name": "live: late post-merge defect demotes lane",
+      "status": "PASS",
+      "expected": "L1 80% -> L0 100%, reason names SYN-C-001",
+      "observed": "Trust tab shows L0 · 100% review · Demoted L1 -> L0 after confirmed defect on SYN-C-001"
+    },
+    {
+      "name": "live: attributable defect changes review decision",
+      "status": "PASS",
+      "expected": "decision requires review at L0 100% with explanation",
+      "observed": "Review required · L0 reviews 100% of changes; deterministic draw 35.20% falls inside the 100% rate for change SYN-C-010."
+    },
+    {
+      "name": "live: restart preserves lane history and current rate",
+      "status": "PASS",
+      "expected": "fresh runtime replays L0, 100%, counts and history",
+      "observed": "after restart lane is L0 · 100% · 5 clean · 1 defect · history 7 entries"
+    },
+    {
+      "name": "live: screenshot evidence of Trust tab lane state",
+      "status": "PASS",
+      "expected": "screenshot shows lane rung, rate, reason, counts and decision",
+      "observed": "deepseek/evidence/lane-review-policy.png"
+    },
+    {
+      "name": "live: refusal message screenshot",
+      "status": "PASS",
+      "expected": "per-path and generic messages show class, ceiling, required level and ATL_TOOL_CEILING",
+      "observed": "deepseek/evidence/refusal-message.png"
+    }
+  ],
+  "result": "PASS"
+}

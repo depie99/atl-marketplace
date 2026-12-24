@@ -4,7 +4,7 @@
   "runtimeVersion": "0.2.0",
   "commit": "e93cdb2",
   "content": {
-    "sha256": "0de872ae6bafdd0883f9dcd2e841b5cfd2632b44d0df92d8d94ff54222013699",
+    "sha256": "b0a2158f1f19f4af4017c467ac2ec97dcbfb64f617332719da262f3bd6326b98",
     "files": {
       "runtime/README.md": "ff507fbcc7362f7fc59d7f98e1805ad36a0d99fbf20deff726407c5f7a51a422",
       "runtime/assets/atl-logo.svg": "1c12870ee9b3e90ea07dde99510d498c841d7a97c760d588a2a616237de13861",
@@ -586,8 +586,8 @@
       "verification/workflow_verification_e2e_test.mjs": "54fbcb61c979dc6b7288bdd0b636a49a8477098103d65e37bc72c858719d87b3",
       "verification/workspace_test.mjs": "2e346088d444f6cdcffedba5b6f259e98c56a0a2fb2ede922e9f27b7da7d23bb",
       "plugins/README.md": "ff9b90faca7fbec80f91f2bde68136d61769ac1e5328cafb3437277fafeaecd3",
-      "plugins/atl-trust-client.mjs": "3511ed63661d0a3a14697340622bb81574dbab13946079bef5cd62648628be45",
-      "plugins/atl-trust-host.mjs": "b9690e7db6c2b411e2e655c8484eb93c5ee56d7369f266b1e8049786fc979347",
+      "plugins/atl-trust-client.mjs": "ee2c335ba2b74c8d01b1b7981a6b6bbea95e589e090677bdf6ee62deef8be44a",
+      "plugins/atl-trust-host.mjs": "c1b80de7827b77cb2f8c273056b204ec0b2d685903c2b94db152a227c51a48d6",
       "plugins/atl-trust-tui.mjs": "ddf08abd6bd41d41601744c0f8447a492171ec7c166eaf0bfd719cc9f7574ce4",
       "plugins/deepseek-client.mjs": "2f9ccdba981cd569730e94bd11eca7a68f27e1249114bd5207e7ac8872027420",
       "plugins/deepseek-frame.mjs": "13b64ec842002fef1f6dbc1e726a31dbd225a6854ee6588411eabd0db7d104f4",
@@ -598,19 +598,21 @@
       "plugins/panel-template.html": "2057307c10bb73e01b53d6ec53b970a4f754baf6ec005442ab3db55d8260a3ec",
       "plugins/plugin-settings.mjs": "f3fce8d15506264d44cbb2dbd34cd8ffc3029df6f8ab5058bd8e3dd99c838d92",
       "plugins/snapshot-transport.mjs": "728105e14813210723fc7782ed6462a22228be1d4d0801092a4b359bcf62eb21",
+      "dsh/QA-REVIEW-POLICY.md": "2ef310b05692f1db9cd117d8390fa1b497d582d5e8a3de79970569769b1728ea",
       "dsh/conformance/checks.mjs": "b8661e3b332517fbf9b3a8d312af06ab2a0df5a0ba82142559dc5f6666ad176a",
       "dsh/conformance/engine-checks.mjs": "cf78000402da2ff79e381ef31074f01c0818ba943a1bb8d1e94aca0958e76298",
       "dsh/conformance/live.mjs": "d4d088f0acc9ece1ff449c1fd3c0a39bcdc6af8cf358c64115c7be2fa01dd70f",
       "dsh/conformance/seed.mjs": "ab1c1eb95072b3a65cfbb614141f4939b5f378f0b68a2b7ec1778fcb4a2c86d5",
       "dsh/conformance/tui.mjs": "90dce22de98df78ed74b373cc6c83daadb79e9e8592bc93a129a850b341f0e17",
       "dsh/lib/engine.mjs": "e0ad9aa0311182274dbfb3a7cbe1609286a6900394e06a64d18dadf3e823c514",
-      "dsh/lib/format.mjs": "29bfa0d848d0f64dd0697c9628c33eae990c9119221b5bd3b95b685aff6c82ee",
+      "dsh/lib/format.mjs": "9dd1d0a8901e1cb386791c1b0d31811ee1a867b1d2d4104246e9d0ff61053023",
+      "dsh/lib/lanes.mjs": "34c0a5bc4215f11374de6b6764778eac4b2d5c8acd80a99fcc6db82cddf7156d",
       "dsh/lib/ledger.mjs": "08a8d90e72b3a6c8a13de13045556727cc88616839409386bbbfdfef8dd3c7be",
       "dsh/lib/lock.mjs": "888824825dd43425ee4b9fb1fb08135b7678ac730a6e64e01344ece3cba2ced2",
       "dsh/lib/policy.mjs": "2de63f4ce428bee9cc67041e7d2ef4e3f46f672412f75f2fc2d4bac6ef37f308",
-      "dsh/lib/store.mjs": "2610ccc56d70697d2acaab4ad5244f17dce887ecde6de83404b2b87ed4eaed9a",
+      "dsh/lib/store.mjs": "f5b1b2deae3c6718cd108fad3ea0f3cc80c3402476a78b57fd34162739bb7f54",
       "dsh/packaging/README.md": "e494f6150830db43a6784310ed72ad692ff6a3b54f1643a09cc45f525014685e",
-      "dsh/packaging/build-atl-trust-package.mjs": "daf608f37c4f9c00ab8baafa81e09e694330019920240ce1dbe66099467ed053",
+      "dsh/packaging/build-atl-trust-package.mjs": "610cf744287d1900cd78a249e724dad35ec81f59f7d4a585319798cee7331042",
       "dsh/packaging/host-range.mjs": "f4f468dbbc945d1f6c4e2786ca12fccc7946f965573dfe789491653ab6201559",
       "dsh/test/auto_review_order_test.mjs": "5d15a32d3ba5dee2b26371c5b8713013d4ad81b132cc6ade989e707a8f7baf0a",
       "dsh/test/client_live_smoke.mjs": "7865681c259380738bb676f23c58fe089050f08d16958699504663b6f7c782de",
@@ -619,12 +621,15 @@
       "dsh/test/host_commands_test.mjs": "8c2906849945d5d364c4cf6e43e5b19778d943e0a653fd5b4070d34e44a28740",
       "dsh/test/host_plugin_test.mjs": "c2546f8566746a489ce8a8764d60b85ed436f4f35e50ba735eedcd0c0724552d",
       "dsh/test/host_range_test.mjs": "d578add7c4469e1a2dbfb8060eede9b0d12d73992900401bbfcc1bc30e231d37",
+      "dsh/test/lane_live_entry.mjs": "ac04c277dbad57ff726f0e41879e9c3ed4b992665a221be892eab7fc7c47d56c",
+      "dsh/test/lane_live_walkthrough.mjs": "1433a56077b4b1bc992058f5ad78d4cd77721b2c4cd4e9ea364b1556245e22d7",
+      "dsh/test/lane_review_policy_test.mjs": "4ee2b7e6c4908f28e34ede51abf74964df0c4f771c06d3f7e1baac95b131711a",
       "dsh/test/ledger_test.mjs": "2923cec4199f2aad884ccbb2d754a4e3992b8f81dc13da8714ba6a6dc976e941",
       "dsh/test/lock_test.mjs": "b09b236f6a5d244617b036babfda7b2d8da13f5df59f72fa8270cb869345710c",
       "dsh/test/monotonic_guard_test.mjs": "a91bdd6686982ae1f4f61a08a2a49217fd48170fa768e6290a8d725bfaef4137",
       "dsh/test/policy_boundary_test.mjs": "c8e67dee043f1eaebd775227615c4fbc0a6b0053a0b917e22728e0471ec5c87d",
       "dsh/test/refusal_message_test.mjs": "b49e073dcaa9c85254905aa72e4aa6e52127b607cef2e847923e60de042a5a0b",
-      "dsh/test/store_test.mjs": "3886b0af66b4a739264f7930ce2d1283947aae986071a3b88ae5479914b5c946",
+      "dsh/test/store_test.mjs": "e1c3833fa9a37100fdf773d3faf13a57987cb5506d441384e07c96b57141833f",
       "dsh/test/tui_test.mjs": "bf003a3467e4cf990387a14bf47722d1bd0e6238c00cc99e92a95a7bb108e2ad",
       "dsh/test/turn_test.mjs": "89179d5ce9ac2faf38d0943895f8a606ced95f6eb28cc80020d4defac326f48b",
       "dsh/test/ui_browser_test.mjs": "44d0176f636d37b7854a3cb312bfd34534b555db1f12a61a991b00546ea91f8c",
@@ -634,7 +639,7 @@
       "dsh/tui/scene.mjs": "aab8ac42a3d418c1031abf53b0e2899cac27661721a9f37d387671d30868def6",
       "dsh/tui/status.mjs": "89cc6695c58c84a556d992c602bc95f7243b7d52d74d678779109017378c6878",
       "dsh/web/selectors.mjs": "9263f8b5f10cfb6927505fefd2e859048aaa95f151c5bd233771be6584b5b9f7",
-      "dsh/web/styles.mjs": "93724f6b72c4a38c18acb4b790a89a8d8a79ebfbf5e9f4bd1430e60ea150f72d",
+      "dsh/web/styles.mjs": "cd64b7a86628061579c1362b5bde9dca57fdaeaad2b2ff792ded2cec8813e5f5",
       "dsh/web/turn.mjs": "6d089f75e11682657622ce89f1043d3e5ed4ba1bb84653ad594c3ba0a84e2f6e"
     }
   },
@@ -648,7 +653,7 @@
     "sha256": "80fdb3f4431faf79737f929414fe9c4502fa052578831947eb194a0f8279ad4b",
     "deepseek": {
       "path": "plugin-ui/deepseek-client.js",
-      "sha256": "04c9bfd168298f91059cd5e2c842a8540ea5dbb0763d3b0583115be6a07d28de"
+      "sha256": "9294f8d18b77a5c420e0a6138fdbab812086447dfc33a73057c137850f0bfc7f"
     }
   }
 }
