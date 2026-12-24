@@ -36,6 +36,13 @@ import {
 import { EVIDENCE_QUESTIONS } from "../dsh/lib/ledger.mjs";
 import { computeSnapshot, readQuestions, resolveConfig } from "../dsh/lib/store.mjs";
 import { formatGatesReport, formatTrustReport, formatVerifyText } from "../dsh/lib/format.mjs";
+import {
+  decideReview,
+  getLaneState,
+  openLane,
+  recordLaneOutcome,
+  resolveLaneOutcome,
+} from "../dsh/lib/lanes.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -386,8 +393,15 @@ function isDelegated(agent) {
   return agent?.session?.header?.origin === "subagent";
 }
 
-function guardDenial(reason, code = "ATL_TOOL_CEILING") {
+export function guardDenial(reason, code = "ATL_TOOL_CEILING") {
   return { reason, info: { name: "AtlPolicyError", code } };
+}
+
+// #174: a refusal backed by a real task-class ceiling comparison shares one
+// message so the operator sees which class bound the action and both levels.
+export function ceilingRefusalMessage(taskClass, ceiling, requiredLevel) {
+  return "ATL's " + taskClass + " ceiling L" + ceiling + " does not delegate this action." +
+    " This action requires L" + requiredLevel + ".";
 }
 
 function relativeTarget(root, target) {
@@ -476,14 +490,24 @@ function hardDenial(ctx, config, root, exec, checkReceipt) {
     }
     for (const candidate of [requested, canonical]) {
       const taskClass = policy.taskClassForPath(candidate);
-      if (requiredLevel > policy.classCeiling(taskClass)) {
-        return guardDenial("ATL's " + taskClass + " ceiling does not delegate this action.");
+      const ceiling = policy.classCeiling(taskClass);
+      if (requiredLevel > ceiling) {
+        return guardDenial(ceilingRefusalMessage(taskClass, ceiling, requiredLevel));
       }
     }
   }
-  if (!Object.hasOwn(policy.TASK_CLASSES, config.taskClass) ||
-      requiredLevel > Math.min(policy.classCeiling(config.taskClass), policy.classCeiling(action.taskClass))) {
-    return guardDenial("ATL's task-class ceiling does not delegate this action.");
+  const configClass = Object.hasOwn(policy.TASK_CLASSES, config.taskClass)
+    ? config.taskClass
+    : policy.DEFAULT_TASK_CLASS;
+  const configCeiling = policy.classCeiling(configClass);
+  const actionCeiling = policy.classCeiling(action.taskClass);
+  const ceiling = Math.min(configCeiling, actionCeiling);
+  // Name the resolved class that bound the comparison: the workspace's declared
+  // class (or the default when it is unknown) unless the action's own class
+  // caps lower (#174).
+  if (!Object.hasOwn(policy.TASK_CLASSES, config.taskClass) || requiredLevel > ceiling) {
+    return guardDenial(ceilingRefusalMessage(
+      actionCeiling < configCeiling ? action.taskClass : configClass, ceiling, requiredLevel));
   }
   if (completionField && checkReceipt) {
     const target = args[completionField];
@@ -709,6 +733,59 @@ function registerRoutes(ctx, config, root, logOnce, previewRoots, seed) {
       await recordToggle({ root: root(), id: id, enabled: body.enabled !== false, sessionId: sessionId });
       const snapshot = await computeSnapshot({ root: root(), sessionId: sessionId, config: config });
       return json({ ok: true, config: snapshot.config });
+    }
+    if (action === "lane-create") {
+      if (!root()) return json({ error: "No active workspace." }, 400);
+      const lane = body.lane || body;
+      const opened = openLane(root(), { lane: lane, eventId: body.eventId });
+      return json({
+        ok: true,
+        duplicate: opened.duplicate,
+        lane: getLaneState(root(), lane),
+      });
+    }
+    if (action === "lane-record-outcome") {
+      if (!root()) return json({ error: "No active workspace." }, 400);
+      const lane = body.lane || body;
+      const recorded = recordLaneOutcome(root(), {
+        lane: lane,
+        changeId: body.changeId,
+        checkerId: body.checkerId,
+        kind: body.kind,
+        source: body.source,
+        attribution: body.attribution,
+        eventId: body.eventId,
+      });
+      return json({
+        ok: true,
+        duplicate: recorded.duplicate,
+        reason: recorded.reason || null,
+        eventId: recorded.eventId || null,
+        lane: getLaneState(root(), lane),
+      });
+    }
+    if (action === "lane-resolve-outcome") {
+      if (!root()) return json({ error: "No active workspace." }, 400);
+      const lane = body.lane || body;
+      const resolved = resolveLaneOutcome(root(), {
+        targetEventId: body.targetEventId,
+        targetObservationKey: body.targetObservationKey,
+        resolution: body.resolution,
+        eventId: body.eventId,
+      });
+      const resolvedLane = Object.hasOwn(body, "lane") ? body.lane : resolved.lane;
+      return json({
+        ok: true,
+        duplicate: resolved.duplicate,
+        reason: resolved.reason || null,
+        eventId: resolved.eventId || null,
+        lane: resolvedLane ? getLaneState(root(), resolvedLane) : null,
+      });
+    }
+    if (action === "lane-decide-review") {
+      if (!root()) return json({ error: "No active workspace." }, 400);
+      const decision = decideReview({ root: root(), lane: body.lane || body, changeId: body.changeId });
+      return json({ ok: true, decision: decision });
     }
     if (action === "approve" || action === "reject") {
       await recordGateDecision({
