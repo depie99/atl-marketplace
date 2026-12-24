@@ -4,7 +4,7 @@
   "runtimeVersion": "0.2.0",
   "commit": "e93cdb2",
   "content": {
-    "sha256": "b0a2158f1f19f4af4017c467ac2ec97dcbfb64f617332719da262f3bd6326b98",
+    "sha256": "bd836e293cc4fae006394e4bec24c829371400570512e7cc14374aa554014aa2",
     "files": {
       "runtime/README.md": "ff507fbcc7362f7fc59d7f98e1805ad36a0d99fbf20deff726407c5f7a51a422",
       "runtime/assets/atl-logo.svg": "1c12870ee9b3e90ea07dde99510d498c841d7a97c760d588a2a616237de13861",
@@ -587,7 +587,7 @@
       "verification/workspace_test.mjs": "2e346088d444f6cdcffedba5b6f259e98c56a0a2fb2ede922e9f27b7da7d23bb",
       "plugins/README.md": "ff9b90faca7fbec80f91f2bde68136d61769ac1e5328cafb3437277fafeaecd3",
       "plugins/atl-trust-client.mjs": "ee2c335ba2b74c8d01b1b7981a6b6bbea95e589e090677bdf6ee62deef8be44a",
-      "plugins/atl-trust-host.mjs": "c1b80de7827b77cb2f8c273056b204ec0b2d685903c2b94db152a227c51a48d6",
+      "plugins/atl-trust-host.mjs": "4d912caeb45b18f4de0cb96dfb59a81f551ad5e0d666c5e6c3d6041adb38e5be",
       "plugins/atl-trust-tui.mjs": "ddf08abd6bd41d41601744c0f8447a492171ec7c166eaf0bfd719cc9f7574ce4",
       "plugins/deepseek-client.mjs": "2f9ccdba981cd569730e94bd11eca7a68f27e1249114bd5207e7ac8872027420",
       "plugins/deepseek-frame.mjs": "13b64ec842002fef1f6dbc1e726a31dbd225a6854ee6588411eabd0db7d104f4",
@@ -628,7 +628,7 @@
       "dsh/test/lock_test.mjs": "b09b236f6a5d244617b036babfda7b2d8da13f5df59f72fa8270cb869345710c",
       "dsh/test/monotonic_guard_test.mjs": "a91bdd6686982ae1f4f61a08a2a49217fd48170fa768e6290a8d725bfaef4137",
       "dsh/test/policy_boundary_test.mjs": "c8e67dee043f1eaebd775227615c4fbc0a6b0053a0b917e22728e0471ec5c87d",
-      "dsh/test/refusal_message_test.mjs": "b49e073dcaa9c85254905aa72e4aa6e52127b607cef2e847923e60de042a5a0b",
+      "dsh/test/refusal_message_test.mjs": "1f2fb815f72895277ea05bf3f8432173bef0d90eb19ed0f1679cabce8a88ef80",
       "dsh/test/store_test.mjs": "e1c3833fa9a37100fdf773d3faf13a57987cb5506d441384e07c96b57141833f",
       "dsh/test/tui_test.mjs": "bf003a3467e4cf990387a14bf47722d1bd0e6238c00cc99e92a95a7bb108e2ad",
       "dsh/test/turn_test.mjs": "89179d5ce9ac2faf38d0943895f8a606ced95f6eb28cc80020d4defac326f48b",

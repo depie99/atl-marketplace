@@ -496,18 +496,21 @@ function hardDenial(ctx, config, root, exec, checkReceipt) {
       }
     }
   }
-  const configClass = Object.hasOwn(policy.TASK_CLASSES, config.taskClass)
-    ? config.taskClass
-    : policy.DEFAULT_TASK_CLASS;
-  const configCeiling = policy.classCeiling(configClass);
+  // An unsupported declared class never reached a real ceiling comparison
+  // (its fallback ceiling could not support formatted levels), so it keeps a
+  // dedicated honest reason instead of a #174 message that would contradict
+  // itself (#174, OCR).
+  if (!Object.hasOwn(policy.TASK_CLASSES, config.taskClass)) {
+    return guardDenial("ATL does not support the workspace's declared task class " + config.taskClass + ".");
+  }
+  const configCeiling = policy.classCeiling(config.taskClass);
   const actionCeiling = policy.classCeiling(action.taskClass);
   const ceiling = Math.min(configCeiling, actionCeiling);
-  // Name the resolved class that bound the comparison: the workspace's declared
-  // class (or the default when it is unknown) unless the action's own class
-  // caps lower (#174).
-  if (!Object.hasOwn(policy.TASK_CLASSES, config.taskClass) || requiredLevel > ceiling) {
+  // Name the class that bound the comparison: the workspace's declared class
+  // unless the action's own class caps lower (#174).
+  if (requiredLevel > ceiling) {
     return guardDenial(ceilingRefusalMessage(
-      actionCeiling < configCeiling ? action.taskClass : configClass, ceiling, requiredLevel));
+      actionCeiling < configCeiling ? action.taskClass : config.taskClass, ceiling, requiredLevel));
   }
   if (completionField && checkReceipt) {
     const target = args[completionField];
