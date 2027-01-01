@@ -408,7 +408,7 @@ function emptyProjection(options) {
     jobs: [],
     toast: null,
     trustTab: null,
-    lanes: { policy: reviewPolicy(), items: [] },
+    lanes: { policy: reviewPolicy(), checkerFamilies: {}, items: [] },
     config: { surfaces: resolved.surfaces, anyStretchEnabled: resolved.anyStretchEnabled },
   };
 }
@@ -683,7 +683,7 @@ export function buildSnapshot(options) {
     jobs: jobs,
     toast: toastFor(events, nowMs, sessionId),
     trustTab: trustTab,
-    lanes: opts.lanes && typeof opts.lanes === "object" ? opts.lanes : { policy: reviewPolicy(), items: [] },
+    lanes: opts.lanes && typeof opts.lanes === "object" ? opts.lanes : { policy: reviewPolicy(), checkerFamilies: {}, items: [] },
     config: { surfaces: resolved.surfaces, anyStretchEnabled: resolved.anyStretchEnabled },
   };
 }
@@ -719,11 +719,11 @@ export async function computeSnapshot(options) {
   var healthy = stateExists && !read.corrupt;
   var events = [];
   var treeHash = null;
-  var lanes = { policy: reviewPolicy(), items: [] };
+  var lanes = { policy: reviewPolicy(), checkerFamilies: {}, items: [] };
   if (healthy) {
     try { events = await ledger.log(); } catch (error) { events = []; }
     try { treeHash = ledger.treeHash(); } catch (error) { treeHash = null; }
-    try { lanes = readLaneState(root); } catch (error) { lanes = { policy: reviewPolicy(), items: [] }; }
+    try { lanes = readLaneState(root); } catch (error) { lanes = { policy: reviewPolicy(), checkerFamilies: {}, items: [] }; }
   }
   return buildSnapshot({
     state: read.state,

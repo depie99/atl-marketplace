@@ -1,9 +1,16 @@
-// Live QA walkthrough for #175 lane review policy + #174 refusal copy.
+// Live QA walkthrough for #175: handoff decisions, checker families and
+// per-change evidence, plus the #174 refusal copy.
 //
 // Runs the real host plugin routes in-process, drives the real Trust tab client
 // through Playwright, restarts the host runtime on the same durable workspace,
-// verifies persisted lane state and deterministic review decisions, and writes
-// screenshot + JSON evidence under deepseek/evidence/.
+// and verifies: one persisted review decision per handed-off revision, the
+// reviewer-only decision surface (no arbitrary preview), one clean credit for
+// two checker aliases on the same change, a late confirmed defect superseding
+// clean evidence in the Trust tab and the /trust CLI report, and screenshot +
+// JSON evidence. Synthetic data only, disposable workspace, isolated browser
+// profile; temporary files go to the OS temp directory (keep it on D: on this
+// machine) and the browser runtime is read from the pre-existing Playwright
+// cache without installing anything.
 //
 // Run: node deepseek/dsh/test/lane_live_walkthrough.mjs
 // Test-only browser tooling (esbuild, playwright, react) is loaded from
@@ -20,10 +27,13 @@ import { fileURLToPath } from "node:url";
 
 import { apply } from "../../plugins/atl-trust-host.mjs";
 import { guardDenial, ceilingRefusalMessage } from "../../plugins/atl-trust-host.mjs";
+import { formatTrustReport } from "../../dsh/lib/format.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../../..");
-const EVIDENCE_DIR = path.join(ROOT, "deepseek", "evidence");
+// The tracked PR evidence lives in deepseek/evidence; set
+// ATL_LANE_EVIDENCE_DIR to capture a run into a task evidence directory instead.
+const EVIDENCE_DIR = process.env.ATL_LANE_EVIDENCE_DIR || path.join(ROOT, "deepseek", "evidence");
 const TEST_NODE_MODULES = resolveTestNodeModules();
 const testRequire = createRequire(path.join(TEST_NODE_MODULES, "package.json"));
 const esbuild = testRequire("esbuild");
@@ -228,8 +238,33 @@ async function recordOutcomeViaUi(page, values) {
   await page.locator('[data-atl="lane-record"]').click();
 }
 
+// Polls a selector's text until the pattern matches; UI updates trail the POST
+// by a snapshot refresh, so a single read can observe stale text.
+async function waitForText(page, selector, pattern, timeout = 6000) {
+  const started = Date.now();
+  let last = "";
+  while (Date.now() - started < timeout) {
+    const el = page.locator(selector).first();
+    if (await el.count()) {
+      last = await el.innerText();
+      if (pattern.test(last)) return last;
+    }
+    await page.waitForTimeout(120);
+  }
+  throw new Error("Timed out waiting for " + pattern + " in " + selector + "; last text:\n" + last);
+}
+
+// Lists handoff decisions through the reviewer panel and waits for the result.
+async function listDecisionsViaUi(page, changeId, pattern) {
+  await page.locator('[data-atl="lane-decisions-change"]').fill(changeId || "");
+  await page.locator('[data-atl="lane-decisions-list"]').click();
+  return waitForText(page, '[data-atl="lane-review-panel"]', pattern, 6000);
+}
+
 async function main() {
   fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
+  // Disposable workspace and browser profile temp both live under the OS temp
+  // directory; on this machine TEMP/TMP point at D:\AgentData\Temp.
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "atl-lane-live-"));
   const clientBundle = buildClient();
   const evidence = {
@@ -239,8 +274,9 @@ async function main() {
     environment: {
       node: process.version,
       platform: process.platform + " " + process.arch,
-      browser: "Playwright Chromium (headless)",
+      browser: "Playwright Chromium (headless, isolated profile)",
       workspace,
+      tempDir: os.tmpdir(),
     },
     cases: [],
   };
@@ -276,7 +312,56 @@ async function main() {
     assert.match(createdText, /100% review/);
     record("live: create fresh lane in Trust tab", "new lane shows L0, 100% review, reason", "lane-card shows L0 \u00b7 100% review \u00b7 new-lane reason");
 
-    // 2. Record five completed clean checks through the UI: promotion boundary.
+    // 2. Submit a revision at QA handoff through the host route: one decision
+    //    is persisted. The arbitrary preview is gone: the old action answers
+    //    "Unknown action" and an unrecorded id lists nothing.
+    const handoff = await runtime1.action({ action: "lane-handoff", lane, changeId: "SYN-C-001", revision: "rev-a1" });
+    assert.equal(handoff.manual, false);
+    assert.equal(handoff.decision.reviewRequired, true, "L0 reviews 100% of changes");
+    assert.equal(handoff.decision.rung, 0);
+    assert.equal(handoff.decision.reviewRate, 100);
+    assert.equal(handoff.decision.policyVersion, 2);
+    const handoffRetry = await runtime1.action({ action: "lane-handoff", lane, changeId: "SYN-C-001", revision: "rev-a1" });
+    assert.equal(handoffRetry.duplicate, true);
+    assert.deepEqual(handoffRetry.decision, handoff.decision, "retried handoff returns the persisted decision");
+    await assert.rejects(
+      runtime1.action({ action: "lane-decide-review", lane, changeId: "SYN-C-999" }),
+      /Unknown action/,
+      "the arbitrary preview action is removed",
+    );
+    const quietLookup = await runtime1.action({ action: "lane-decisions", lane, changeId: "SYN-C-999" });
+    assert.deepEqual(quietLookup.decisions, [], "an unrecorded id gets no decision");
+    record("live: QA handoff persists one decision; arbitrary preview removed", "reviewRequired decision persisted for SYN-C-001 @ rev-a1; lane-decide-review is gone; unknown id lists nothing", "decision L0 100% review persisted; retry duplicate; preview 400; unknown id empty");
+
+    // 3. Reviewer view in the actual interface: the recorded decision is
+    //    listed with its status, and the readiness gate blocks marking it
+    //    ready until a completed review of this revision is recorded.
+    await page.reload();
+    await page.locator('[data-atl="lane-card"]').first().waitFor({ timeout: 8000 });
+    const listedBefore = await listDecisionsViaUi(page, "SYN-C-001", /Awaiting review/);
+    assert.match(listedBefore, /Review required/);
+    assert.match(listedBefore, /SYN-C-001 @ rev-a1/);
+    await page.locator('[data-atl="lane-ready-change"]').fill("SYN-C-001");
+    await page.locator('[data-atl="lane-ready-revision"]').fill("rev-a1");
+    await page.locator('[data-atl="lane-mark-ready"]').click();
+    const blockedNote = await waitForText(page, '[data-atl="lane-review-note"]', /selected for review/);
+    assert.match(blockedNote, /selected for review/);
+    await page.locator('[data-atl="lane-review-complete-change"]').fill("SYN-C-001");
+    await page.locator('[data-atl="lane-review-complete-revision"]').fill("rev-a1");
+    await page.locator('[data-atl="lane-review-complete-verdict"]').selectOption("approved");
+    await page.locator('[data-atl="lane-review-complete"]').click();
+    await waitForText(page, '[data-atl="lane-review-note"]', /Completed review recorded/);
+    await page.locator('[data-atl="lane-ready-change"]').fill("SYN-C-001");
+    await page.locator('[data-atl="lane-ready-revision"]').fill("rev-a1");
+    await page.locator('[data-atl="lane-mark-ready"]').click();
+    await waitForText(page, '[data-atl="lane-review-note"]', /marked ready/);
+    const listedReady = await listDecisionsViaUi(page, "SYN-C-001", /Ready/);
+    assert.match(listedReady, /SYN-C-001 @ rev-a1/);
+    const readyRow = page.locator('[data-atl="lane-decision-row"][data-ready="true"]');
+    assert.equal(await readyRow.count(), 1, "decision row reports ready");
+    record("live: reviewer completes the review and marks the revision ready", "blocked until completed review; ready after; persisted", "gate refused before review, then SYN-C-001 @ rev-a1 shows Ready");
+
+    // 4. Record five completed clean checks through the UI: promotion boundary.
     for (let i = 1; i <= 4; i += 1) {
       await recordOutcomeViaUi(page, { changeId: "SYN-C-00" + i, kind: "clean", source: "check" });
       await waitForCard(page, (text) => text.includes(i + " clean"), "clean count " + i);
@@ -289,36 +374,34 @@ async function main() {
     assert.match(promotedText, /Promoted L0 \u2192 L1 after 5 consecutive clean outcomes/);
     record("live: promotion boundary at 5 clean outcomes", "4 cleans stay L0; 5th promotes to L1 80%", "Trust tab shows L1 \u00b7 80% review \u00b7 promoted reason");
 
-    // 3. Record a late post-merge defect for the older change: demotion + explanation.
-    await recordOutcomeViaUi(page, {
-      changeId: "SYN-C-001", checkerId: "synthetic-postmerge-qa",
-      kind: "defect", source: "fixup", attribution: "confirmed",
-    });
-    const demotedText = await waitForCard(page, (text) => text.includes("Rung L0") && text.includes("Demoted L1 \u2192 L0 after confirmed defect on SYN-C-001"), "late defect demotion");
-    assert.match(demotedText, /100% review/);
-    assert.match(demotedText, /5 clean \u00b7 1 defect/);
-    record("live: late post-merge defect demotes lane", "L1 80% -> L0 100%, reason names SYN-C-001", "Trust tab shows L0 \u00b7 100% review \u00b7 Demoted L1 -> L0 after confirmed defect on SYN-C-001");
-
-    // 4. Ask the referee for a per-change review decision through the UI.
-    await page.locator('[data-atl="lane-decision-change"]').fill("SYN-C-010");
-    await page.locator('[data-atl="lane-decision-check"]').click();
-    const decisionResult = page.locator('[data-atl="lane-decision-result"]');
-    await decisionResult.waitFor({ timeout: 5000 });
-    const decisionText = await decisionResult.innerText();
-    assert.match(decisionText, /Review required/);
-    assert.match(decisionText, /L0 reviews 100% of changes/);
-    assert.match(decisionText, /SYN-C-010/);
-    const hostDecision = await runtime1.action({ action: "lane-decide-review", lane, changeId: "SYN-C-010" });
-    assert.equal(hostDecision.decision.reviewRequired, true);
-    assert.equal(hostDecision.decision.rung, 0);
-    assert.equal(hostDecision.decision.reviewRate, 100);
-    record("live: attributable defect changes review decision", "decision requires review at L0 100% with explanation", decisionText.replace(/\s+/g, " "));
+    // 5. Checker families: map two aliases to one family, then report the same
+    //    change clean from both; the ledger awards exactly one credit.
+    await runtime1.action({ action: "lane-set-families", families: { "alias-checker-a": "fam-alpha", "alias-checker-b": "fam-alpha" } });
+    await page.reload();
+    await page.locator('[data-atl="lane-card"]').first().waitFor({ timeout: 8000 });
+    const familiesLine = await page.locator('[data-atl="lane-families"]').first().innerText();
+    assert.match(familiesLine, /alias-checker-a \u2192 fam-alpha/);
+    await recordOutcomeViaUi(page, { changeId: "SYN-C-006", checkerId: "alias-checker-a", kind: "clean", source: "check" });
+    await waitForCard(page, (text) => text.includes("6 clean"), "clean count 6");
+    await recordOutcomeViaUi(page, { changeId: "SYN-C-006", checkerId: "alias-checker-b", kind: "clean", source: "check" });
+    await page.waitForTimeout(900);
+    const aliasCard = await waitForCard(page, (text) => text.includes("6 clean"), "clean count stays 6 after alias report", 4000);
+    assert.match(aliasCard, /6 clean/, "the alias report must not add a second credit");
+    const ledgerLines = fs.readFileSync(path.join(workspace, ".trust", "manager", "dsh", "lanes.jsonl"), "utf8").split("\n").filter((line) => line.trim());
+    const outcomeEvents = ledgerLines.map((line) => JSON.parse(line));
+    const sixthClean = outcomeEvents.filter((row) => row.type === "outcome" && row.changeId === "SYN-C-006" && row.kind === "clean");
+    assert.equal(sixthClean.length, 1, "exactly one observation persisted for SYN-C-006");
+    assert.equal(sixthClean[0].family, "fam-alpha");
+    assert.equal(sixthClean[0].checkerId, "alias-checker-a", "raw checker id kept for traceability");
+    record("live: two checker aliases on one change earn one credit", "mapping resolves both aliases to fam-alpha; ledger stores one observation", "counts stay 6 clean; ledger has 1 SYN-C-006 clean observation with family fam-alpha");
 
     const beforeRestart = await runtime1.snapshot();
     const beforeLane = beforeRestart.lanes.items.find((item) => item.lane.repository === lane.repository);
-    assert.equal(beforeLane.history.length, 7);
+    assert.equal(beforeLane.history.length, 7, "open + 4 clean + promote + 1 clean history entries");
+    assert.equal(beforeLane.decisions.length, 1);
+    assert.equal(beforeLane.ready.length, 1);
 
-    // 5. Restart the runtime and reopen the actual interface on the same workspace.
+    // 6. Restart the runtime and reopen the actual interface on the same workspace.
     await page.close();
     await context.close();
     await server1.close();
@@ -331,31 +414,55 @@ async function main() {
     const pageErrors2 = [];
     page2.on("pageerror", (error) => pageErrors2.push(error.message));
     await page2.goto(server2.url + "/");
-    const persistedText = await waitForCard(page2, (text) => text.includes("Rung L0") && text.includes("Demoted L1 \u2192 L0 after confirmed defect on SYN-C-001"), "persisted lane after restart");
-    assert.match(persistedText, /100% review/);
-    assert.match(persistedText, /5 clean \u00b7 1 defect/);
+    const persistedText = await waitForCard(page2, (text) => text.includes("Rung L1") && text.includes("6 clean"), "persisted lane after restart");
+    assert.match(persistedText, /80% review/);
     const afterRestart = await runtime2.snapshot();
     const afterLane = afterRestart.lanes.items.find((item) => item.lane.repository === lane.repository);
-    assert.equal(afterLane.rung, 0);
-    assert.equal(afterLane.reviewRate, 100);
-    assert.equal(afterLane.counts.clean, 5);
-    assert.equal(afterLane.counts.defects, 1);
+    assert.equal(afterLane.rung, 1);
+    assert.equal(afterLane.reviewRate, 80);
+    assert.equal(afterLane.counts.clean, 6);
+    assert.equal(afterLane.counts.defects, 0);
     assert.equal(afterLane.history.length, beforeLane.history.length);
-    assert.equal(afterLane.reason, "Demoted L1 \u2192 L0 after confirmed defect on SYN-C-001.");
-    record("live: restart preserves lane history and current rate", "fresh runtime replays L0, 100%, counts and history", "after restart lane is L0 \u00b7 100% \u00b7 5 clean \u00b7 1 defect \u00b7 history " + afterLane.history.length + " entries");
+    assert.equal(afterLane.decisions.length, 1, "handoff decision survives restart");
+    assert.equal(afterLane.ready.length, 1, "readiness survives restart");
+    assert.equal(afterRestart.lanes.checkerFamilies["alias-checker-b"], "fam-alpha", "operator mapping survives restart");
+    record("live: restart preserves lane state, decision, readiness and mapping", "fresh runtime replays L1, 80%, 6 clean, decision, ready, families", "after restart lane is L1 \u00b7 80% \u00b7 6 clean \u00b7 1 decision \u00b7 1 ready \u00b7 history " + afterLane.history.length + " entries");
 
-    // Re-run the UI decision check on the restarted runtime for the screenshot.
-    await page2.locator('[data-atl="lane-decision-change"]').fill("SYN-C-010");
-    await page2.locator('[data-atl="lane-decision-check"]').click();
-    const decisionResult2 = page2.locator('[data-atl="lane-decision-result"]');
-    await decisionResult2.waitFor({ timeout: 5000 });
-    assert.match(await decisionResult2.innerText(), /Review required/);
+    // 7. Record a late confirmed post-merge defect on the first change: it
+    //    supersedes that change's clean evidence and demotes the lane.
+    await recordOutcomeViaUi(page2, {
+      changeId: "SYN-C-001", checkerId: "synthetic-postmerge-qa",
+      kind: "defect", source: "post-merge", attribution: "confirmed",
+    });
+    const demotedText = await waitForCard(page2, (text) => text.includes("Rung L0") && text.includes("Superseded clean evidence"), "late defect supersede");
+    assert.match(demotedText, /100% review/);
+    assert.match(demotedText, /5 clean \u00b7 1 defect/);
+    assert.match(demotedText, /Demoted L1 \u2192 L0 after confirmed defect on SYN-C-001/);
+    record("live: late post-merge defect supersedes clean evidence", "L1 80% -> L0 100%, clean credit 6 -> 5, reason names supersede", "Trust tab shows L0 \u00b7 100% review \u00b7 5 clean \u00b7 1 defect \u00b7 supersede reason");
+
+    // 8. The effect is visible in the Trust tab and the /trust CLI report.
+    const afterDefect = await runtime2.snapshot();
+    const report = formatTrustReport(afterDefect, {});
+    assert.match(report, /QA review lanes: 1/);
+    assert.match(report, /rung L0/);
+    assert.match(report, /review 100%/);
+    assert.match(report, /Superseded clean evidence/);
+    record("live: lane state in the /trust CLI report", "aggregate rung, rate and supersede reason listed", "report shows rung L0, review 100%, supersede reason");
+
+    // 9. Reviewer decisions after the defect, and the no-preview guarantee.
+    const decisionsAfter = await runtime2.action({ action: "lane-decisions", lane, changeId: "SYN-C-001" });
+    assert.equal(decisionsAfter.decisions.length, 1);
+    assert.equal(decisionsAfter.decisions[0].ready, true);
+    const emptyLookup = await listDecisionsViaUi(page2, "SYN-C-UNKNOWN", /No recorded decision/);
+    assert.match(emptyLookup, /No recorded decision/);
+    const panelText = await listDecisionsViaUi(page2, "", /Ready/);
+    assert.match(panelText, /SYN-C-001 @ rev-a1/);
     await page2.screenshot({ path: path.join(EVIDENCE_DIR, "lane-review-policy.png"), fullPage: true });
     assert.deepEqual(pageErrors, []);
     assert.deepEqual(pageErrors2, []);
-    record("live: screenshot evidence of Trust tab lane state", "screenshot shows lane rung, rate, reason, counts and decision", "deepseek/evidence/lane-review-policy.png");
+    record("live: screenshot evidence of Trust tab lane state and reviewer panel", "screenshot shows lane rung, rate, reason, counts, decisions and readiness", "deepseek/evidence/lane-review-policy.png");
 
-    // 6. Refusal copy screenshot: rendered from actual exported host formatters.
+    // 10. Refusal copy screenshot: rendered from actual exported host formatters.
     const refusalPage = await context2.newPage();
     await refusalPage.setViewportSize({ width: 1040, height: 720 });
     await refusalPage.goto(server2.url + "/refusal");
@@ -369,7 +476,7 @@ async function main() {
     evidence.cases = seen;
     evidence.result = "PASS";
     fs.writeFileSync(path.join(EVIDENCE_DIR, "lane-live-walkthrough.json"), JSON.stringify(evidence, null, 2) + "\n");
-    console.log("PASS live walkthrough complete \u2014 evidence written to deepseek/evidence/");
+    console.log("PASS live walkthrough complete \u2014 evidence written to " + EVIDENCE_DIR);
   } finally {
     try { await browser?.close(); } catch (error) { /* best effort */ }
     for (const server of servers) { try { await server.close(); } catch (error) { /* best effort */ } }

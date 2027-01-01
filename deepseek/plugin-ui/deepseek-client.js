@@ -2327,42 +2327,110 @@ function LaneOutcomeForm(props) {
     h("button", { type: "submit", "data-atl": "lane-record", disabled: busy }, busy ? "Recording\u2026" : "Record outcome")
   );
 }
-function LaneDecisionForm(props) {
+function LaneReviewPanel(props) {
   const lane = props.lane;
   const sessionId = props.sessionId;
-  const [changeId, setChangeId] = useState("");
-  const [decision, setDecision] = useState(null);
+  const checkerFamilies = props.checkerFamilies && typeof props.checkerFamilies === "object" ? props.checkerFamilies : {};
+  const familyNames = Object.keys(checkerFamilies);
+  const [lookupChange, setLookupChange] = useState("");
+  const [decisions, setDecisions] = useState(null);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [review, setReview] = useState({ changeId: "", revision: "", verdict: "approved", reviewer: "" });
+  const [readyRow, setReadyRow] = useState({ changeId: "", revision: "" });
   const [busy, setBusy] = useState(false);
-  const check = async (event) => {
+  const [note, setNote] = useState(null);
+  const list = async (event) => {
     if (event && typeof event.preventDefault === "function") event.preventDefault();
-    if (!changeId.trim()) return;
+    setLookupBusy(true);
+    const result = await postAction({
+      action: "lane-decisions",
+      lane: lane.lane,
+      changeId: lookupChange.trim() || void 0,
+      sessionId: sessionId || null
+    });
+    setDecisions(Array.isArray(result && result.decisions) ? result.decisions : []);
+    setLookupBusy(false);
+  };
+  const completeReview = async (event) => {
+    if (event && typeof event.preventDefault === "function") event.preventDefault();
+    if (!review.changeId.trim() || !review.revision.trim()) return;
     setBusy(true);
     const result = await postAction({
-      action: "lane-decide-review",
+      action: "lane-complete-review",
       lane: lane.lane,
-      changeId: changeId.trim(),
+      changeId: review.changeId.trim(),
+      revision: review.revision.trim(),
+      verdict: review.verdict,
+      reviewer: review.reviewer.trim() || void 0,
       sessionId: sessionId || null
     });
     setBusy(false);
-    if (result && result.decision) setDecision(result.decision);
+    setNote(result && !result.error ? "Completed review recorded for " + review.changeId.trim() + " @ " + review.revision.trim() + "." : result && result.error || "Could not record the completed review.");
+  };
+  const markReady = async (event) => {
+    if (event && typeof event.preventDefault === "function") event.preventDefault();
+    if (!readyRow.changeId.trim() || !readyRow.revision.trim()) return;
+    setBusy(true);
+    const result = await postAction({
+      action: "lane-mark-ready",
+      lane: lane.lane,
+      changeId: readyRow.changeId.trim(),
+      revision: readyRow.revision.trim(),
+      sessionId: sessionId || null
+    });
+    setBusy(false);
+    setNote(result && result.ready ? result.reason || "Marked ready." : result && (result.reason || result.error) || "Not ready.");
   };
   return h(
     "div",
-    { "data-atl": "lane-decision" },
+    { "data-atl": "lane-review-panel" },
+    familyNames.length > 0 ? h("div", { "data-atl": "lane-families" }, "Checker families: " + familyNames.map((key) => key + " \u2192 " + checkerFamilies[key]).join(", ")) : null,
     h(
       "form",
-      { "data-atl": "lane-decision-form", onSubmit: (event) => {
-        void check(event);
+      { "data-atl": "lane-decisions-form", onSubmit: (event) => {
+        void list(event);
       } },
-      h("input", { "data-atl": "lane-decision-change", value: changeId, placeholder: "Change id to check", "aria-label": "Change id to check", onChange: (event) => setChangeId(event.target.value) }),
-      h("button", { type: "submit", "data-atl": "lane-decision-check", disabled: busy }, busy ? "Checking\u2026" : "Check review decision")
+      h("input", { "data-atl": "lane-decisions-change", value: lookupChange, placeholder: "Change id (empty lists all)", "aria-label": "Change id to look up", onChange: (event) => setLookupChange(event.target.value) }),
+      h("button", { type: "submit", "data-atl": "lane-decisions-list", disabled: lookupBusy }, lookupBusy ? "Listing\u2026" : "List recorded decisions")
     ),
-    decision ? h(
+    decisions !== null ? decisions.length === 0 ? h("div", { "data-atl": "lane-decisions-empty" }, "No recorded decision. Decisions are created when a change is handed off to QA with its revision locked.") : h(
       "div",
-      { "data-atl": "lane-decision-result", "data-review-required": decision.reviewRequired ? "true" : "false" },
-      h("strong", null, decision.reviewRequired ? "Review required" : "No review selected"),
-      h("span", null, " \xB7 " + decision.reason)
-    ) : null
+      { "data-atl": "lane-decisions-result" },
+      decisions.map((row, index) => h(
+        "div",
+        { key: "decision-" + index, "data-atl": "lane-decision-row", "data-review-required": row.reviewRequired ? "true" : "false", "data-ready": row.ready ? "true" : "false" },
+        h("strong", null, row.manual ? "Manual review" : row.reviewRequired ? "Review required" : "Not selected"),
+        h("span", null, " \xB7 " + row.changeId + " @ " + (row.revision || "?")),
+        h("span", null, row.ready ? " \xB7 Ready" : row.reviewComplete ? " \xB7 Review done, not ready" : " \xB7 Awaiting review"),
+        h("span", null, " \xB7 " + row.reason)
+      ))
+    ) : null,
+    h(
+      "form",
+      { "data-atl": "lane-review-complete-form", onSubmit: (event) => {
+        void completeReview(event);
+      } },
+      h("input", { "data-atl": "lane-review-complete-change", value: review.changeId, placeholder: "Change id", "aria-label": "Reviewed change id", onChange: (event) => setReview({ ...review, changeId: event.target.value }) }),
+      h("input", { "data-atl": "lane-review-complete-revision", value: review.revision, placeholder: "Revision", "aria-label": "Reviewed revision", onChange: (event) => setReview({ ...review, revision: event.target.value }) }),
+      h(
+        "select",
+        { "data-atl": "lane-review-complete-verdict", value: review.verdict, "aria-label": "Review verdict", onChange: (event) => setReview({ ...review, verdict: event.target.value }) },
+        h("option", { value: "approved" }, "Approved"),
+        h("option", { value: "changes-requested" }, "Changes requested")
+      ),
+      h("input", { "data-atl": "lane-review-complete-reviewer", value: review.reviewer, placeholder: "Reviewer (optional)", "aria-label": "Reviewer", onChange: (event) => setReview({ ...review, reviewer: event.target.value }) }),
+      h("button", { type: "submit", "data-atl": "lane-review-complete", disabled: busy }, busy ? "Saving\u2026" : "Record completed review")
+    ),
+    h(
+      "form",
+      { "data-atl": "lane-ready-form", onSubmit: (event) => {
+        void markReady(event);
+      } },
+      h("input", { "data-atl": "lane-ready-change", value: readyRow.changeId, placeholder: "Change id", "aria-label": "Ready change id", onChange: (event) => setReadyRow({ ...readyRow, changeId: event.target.value }) }),
+      h("input", { "data-atl": "lane-ready-revision", value: readyRow.revision, placeholder: "Revision", "aria-label": "Ready revision", onChange: (event) => setReadyRow({ ...readyRow, revision: event.target.value }) }),
+      h("button", { type: "submit", "data-atl": "lane-mark-ready", disabled: busy }, busy ? "Marking\u2026" : "Mark ready")
+    ),
+    note ? h("div", { "data-atl": "lane-review-note" }, note) : null
   );
 }
 function LaneCard(props) {
@@ -2381,6 +2449,7 @@ function LaneCard(props) {
   const pending = Array.isArray(lane.pending) ? lane.pending : [];
   const counts = lane.counts && typeof lane.counts === "object" ? lane.counts : {};
   const defectCount = counts.defects || 0;
+  const followUpCount = counts.followUp || 0;
   return h(
     "div",
     { "data-atl": "lane-card", "data-lane": lane.key, "data-rung": lane.rung },
@@ -2401,7 +2470,7 @@ function LaneCard(props) {
       h(
         "span",
         { "data-atl": "lane-counts" },
-        (counts.clean || 0) + " clean \xB7 " + defectCount + " " + (defectCount === 1 ? "defect" : "defects") + ((counts.pending || 0) > 0 ? " \xB7 " + counts.pending + " pending" : "")
+        (counts.clean || 0) + " clean \xB7 " + defectCount + " " + (defectCount === 1 ? "defect" : "defects") + ((counts.pending || 0) > 0 ? " \xB7 " + counts.pending + " pending" : "") + (followUpCount > 0 ? " \xB7 " + followUpCount + " follow-up" : "")
       )
     ),
     h("div", { "data-atl": "lane-reason" }, lane.reason || ""),
@@ -2417,7 +2486,7 @@ function LaneCard(props) {
       ))
     ) : null,
     h(LaneOutcomeForm, { lane, sessionId }),
-    h(LaneDecisionForm, { lane, sessionId })
+    h(LaneReviewPanel, { lane, sessionId, checkerFamilies: props.checkerFamilies })
   );
 }
 function LaneSection(props) {
@@ -2463,7 +2532,7 @@ function LaneSection(props) {
     items.length === 0 ? h("p", { "data-atl": "lanes-empty" }, "No lanes yet. A new lane starts at L0 with 100% review.") : h(
       "div",
       { "data-atl": "lanes-list" },
-      ...items.map((lane) => h(LaneCard, { key: lane.key, lane, sessionId }))
+      ...items.map((lane) => h(LaneCard, { key: lane.key, lane, sessionId, checkerFamilies: data.checkerFamilies }))
     )
   );
 }

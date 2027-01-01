@@ -37,11 +37,15 @@ import { EVIDENCE_QUESTIONS } from "../dsh/lib/ledger.mjs";
 import { computeSnapshot, readQuestions, resolveConfig } from "../dsh/lib/store.mjs";
 import { formatGatesReport, formatTrustReport, formatVerifyText } from "../dsh/lib/format.mjs";
 import {
-  decideReview,
+  completeLaneReview,
   getLaneState,
+  laneReviewDecisions,
+  markLaneReady,
   openLane,
+  recordHandoffDecision,
   recordLaneOutcome,
   resolveLaneOutcome,
+  setCheckerFamilies,
 } from "../dsh/lib/lanes.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -785,10 +789,68 @@ function registerRoutes(ctx, config, root, logOnce, previewRoots, seed) {
         lane: resolvedLane ? getLaneState(root(), resolvedLane) : null,
       });
     }
-    if (action === "lane-decide-review") {
+    if (action === "lane-handoff") {
       if (!root()) return json({ error: "No active workspace." }, 400);
-      const decision = decideReview({ root: root(), lane: body.lane || body, changeId: body.changeId });
-      return json({ ok: true, decision: decision });
+      // The QA handoff referee: one persisted decision per (lane, change,
+      // revision); missing provenance or a failed ledger write routes the
+      // change to manual review instead of guessing a draw.
+      const handed = recordHandoffDecision(root(), {
+        lane: body.lane || body,
+        changeId: body.changeId,
+        revision: body.revision,
+        eventId: body.eventId,
+      });
+      return json(Object.assign({ ok: true }, handed));
+    }
+    if (action === "lane-decisions") {
+      if (!root()) return json({ error: "No active workspace." }, 400);
+      // Reviewer-only lookup: only decisions already recorded at handoff are
+      // returned; an arbitrary id never gets a fresh draw.
+      const decisions = laneReviewDecisions(root(), body.lane || body, body.changeId);
+      return json({ ok: true, decisions: decisions });
+    }
+    if (action === "lane-complete-review") {
+      if (!root()) return json({ error: "No active workspace." }, 400);
+      let completed;
+      try {
+        completed = completeLaneReview(root(), {
+          lane: body.lane || body,
+          changeId: body.changeId,
+          revision: body.revision,
+          verdict: body.verdict,
+          reviewer: body.reviewer,
+          eventId: body.eventId,
+        });
+      } catch (error) {
+        return json({ error: errorMessage(error) }, 400);
+      }
+      return json(Object.assign({ ok: true }, completed));
+    }
+    if (action === "lane-mark-ready") {
+      if (!root()) return json({ error: "No active workspace." }, 400);
+      let marked;
+      try {
+        marked = markLaneReady(root(), {
+          lane: body.lane || body,
+          changeId: body.changeId,
+          revision: body.revision,
+          eventId: body.eventId,
+        });
+      } catch (error) {
+        return json({ error: errorMessage(error) }, 400);
+      }
+      // ok mirrors the gate: false with the reason when readiness is refused.
+      return json(Object.assign({}, marked));
+    }
+    if (action === "lane-set-families") {
+      if (!root()) return json({ error: "No active workspace." }, 400);
+      let set;
+      try {
+        set = setCheckerFamilies(root(), { families: body.families, eventId: body.eventId });
+      } catch (error) {
+        return json({ error: errorMessage(error) }, 400);
+      }
+      return json(Object.assign({ ok: true }, set));
     }
     if (action === "approve" || action === "reject") {
       await recordGateDecision({
