@@ -1,28 +1,12 @@
 {
-  "testedAt": "2026-12-24T06:59:54.702Z",
-  "testedRevision": "c9d976df42a434adaaddc238d0440eb8fe04ff8e",
-  "workingTreeChanges": [
-    "M deepseek/atl-release.json",
-    " M deepseek/dsh/lib/format.mjs",
-    " M deepseek/dsh/lib/store.mjs",
-    " M deepseek/dsh/packaging/build-atl-trust-package.mjs",
-    " M deepseek/dsh/test/store_test.mjs",
-    " M deepseek/dsh/web/styles.mjs",
-    " M deepseek/plugin-ui/deepseek-client.js",
-    " M deepseek/plugins/atl-trust-client.mjs",
-    " M deepseek/plugins/atl-trust-host.mjs",
-    "?? deepseek/dsh/QA-REVIEW-POLICY.md",
-    "?? deepseek/dsh/lib/lanes.mjs",
-    "?? deepseek/dsh/test/lane_live_entry.mjs",
-    "?? deepseek/dsh/test/lane_live_walkthrough.mjs",
-    "?? deepseek/dsh/test/lane_review_policy_test.mjs",
-    "?? deepseek/evidence/"
-  ],
+  "testedAt": "2027-01-01T16:02:56.623Z",
+  "testedRevision": "536f196ff540b726db1587bce9fa75b12c9f5ab5",
+  "workingTreeChanges": [],
   "environment": {
     "node": "v24.23.0",
     "platform": "win32 x64",
     "browser": "Playwright Chromium (headless)",
-    "workspace": "D:\\AgentData\\Temp\\atl-lane-live-XqBa4Z"
+    "workspace": "D:\\AgentData\\Temp\\atl-lane-live-nbXONj"
   },
   "cases": [
     {
