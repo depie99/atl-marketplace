@@ -54,7 +54,7 @@ const DEFAULT_OUT = path.join(workspaceRoot, '.local/atl-trust-dsh');
 /** The shared module table keeps React and the host primitives external. */
 const EXTERNALS = ['react', '@deepseek-ai/dsh-client-ui-primitives/client', '@deepseek-ai/dsh-client-ui-primitives'];
 /** Host lib modules copied beside the Host entry. */
-const HOST_LIBS = ['ledger.mjs', 'lock.mjs', 'policy.mjs', 'engine.mjs', 'store.mjs', 'format.mjs', 'tokens.mjs'];
+const HOST_LIBS = ['ledger.mjs', 'lock.mjs', 'policy.mjs', 'engine.mjs', 'store.mjs', 'format.mjs', 'tokens.mjs', 'lanes.mjs'];
 
 function parseArgs(argv) {
   const options = { out: DEFAULT_OUT, force: false, tarball: false, probeHost: false };

@@ -119,6 +119,15 @@ export function formatTrustReport(snapshot, options) {
     listed += 1;
     if (listed >= 4) break;
   }
+  var laneItems = snapshot && snapshot.lanes && Array.isArray(snapshot.lanes.items) ? snapshot.lanes.items : [];
+  if (laneItems.length > 0) {
+    lines.push("QA review lanes: " + laneItems.length);
+    for (var li = 0; li < laneItems.length && li < 6; li += 1) {
+      var lane = laneItems[li] || {};
+      lines.push("- " + String(lane.label || "") + ": rung " + String(lane.labelRung || "L0")
+        + ", review " + String(lane.reviewRate) + "%, " + String(lane.reason || ""));
+    }
+  }
   if (snapshot && Array.isArray(snapshot.gates) && snapshot.gates.length > 0) {
     lines.push("Open gates: " + snapshot.gates.length);
     for (var k = 0; k < snapshot.gates.length; k += 1) lines.push("- " + gateLabel(snapshot.gates[k]));

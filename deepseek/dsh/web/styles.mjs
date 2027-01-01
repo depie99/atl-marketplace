@@ -1126,6 +1126,54 @@ export const ATL_CSS = `
 [data-atl="evidence-cancel"]:focus-visible,
 [data-atl="evidence-field"] input:focus-visible,
 [data-atl="evidence-field"] textarea:focus-visible { outline: 2px solid var(--dsw-alias-border-l2); outline-offset: 1px; }
+/* QA review lanes (#175): lane rung, review rate, reason and referee controls. */
+[data-atl="lanes-section"] { display: flex; flex-direction: column; gap: 12px; }
+[data-atl="lanes-head"] { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+[data-atl="lanes-policy"] { font-size: 11.5px; color: var(--dsw-alias-label-tertiary); }
+[data-atl="lane-create-form"],
+[data-atl="lane-outcome-form"],
+[data-atl="lane-decision-form"] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+[data-atl="lanes-section"] input,
+[data-atl="lanes-section"] select {
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+}
+[data-atl="lanes-section"] input { flex: 1 1 110px; }
+[data-atl="lanes-section"] button {
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  padding: 5px 10px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+[data-atl="lanes-section"] button:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l2); }
+[data-atl="lane-create"] { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-bg-layer-1); border-color: transparent; }
+[data-atl="lanes-list"] { display: flex; flex-direction: column; gap: 10px; }
+[data-atl="lane-card"] { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; }
+[data-atl="lane-card-head"] { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+[data-atl="lane-title"] { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
+[data-atl="lane-badges"] { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+[data-atl="lane-rung"], [data-atl="lane-rate"] { padding: 1px 6px; border-radius: 5px; background: var(--dsw-alias-bg-layer-2); font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
+[data-atl="lane-counts"] { font-size: 11.5px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+[data-atl="lane-reason"] { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+[data-atl="lane-pending"] { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 8px; background: var(--dsw-alias-bg-layer-2); font-size: 12px; color: var(--dsw-alias-label-secondary); }
+[data-atl="lane-pending-row"] { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+[data-atl="lane-decision"] { display: flex; flex-direction: column; gap: 6px; }
+[data-atl="lane-decision-result"] { padding: 8px; border-radius: 8px; background: var(--dsw-alias-bg-layer-2); font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+[data-atl="lane-decision-result"] strong { color: var(--dsw-alias-label-primary); }
+[data-atl="lanes-section"] input:focus-visible,
+[data-atl="lanes-section"] select:focus-visible,
+[data-atl="lanes-section"] button:focus-visible { outline: 2px solid var(--dsw-alias-border-l2); outline-offset: 1px; }
 /* Browser surfaces belong to the system too. */
 [data-atl] ::selection { background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 30%, transparent); color: var(--dsw-alias-label-primary); }
 [data-atl] textarea,

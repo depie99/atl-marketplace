@@ -27,7 +27,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../atl-marketplace/deepseek/plugins/deepseek-client.mjs
+// deepseek/plugins/deepseek-client.mjs
 var deepseek_client_exports = {};
 __export(deepseek_client_exports, {
   AtlPanel: () => AtlPanel,
@@ -37,10 +37,10 @@ __export(deepseek_client_exports, {
 module.exports = __toCommonJS(deepseek_client_exports);
 var import_react2 = __toESM(require("react"), 1);
 
-// ../atl-marketplace/deepseek/plugins/atl-trust-client.mjs
+// deepseek/plugins/atl-trust-client.mjs
 var import_react = __toESM(require("react"), 1);
 
-// ../atl-marketplace/deepseek/dsh/web/styles.mjs
+// deepseek/dsh/web/styles.mjs
 var ATL_STYLE_ELEMENT_ID = "atl-trust-styles";
 var ATL_MARK_GRADIENT = "linear-gradient(135deg, var(--dsw-alias-state-done-primary) 0%, var(--dsw-alias-state-business-primary) 100%)";
 var ATL_CSS = `
@@ -1145,6 +1145,54 @@ var ATL_CSS = `
 [data-atl="evidence-cancel"]:focus-visible,
 [data-atl="evidence-field"] input:focus-visible,
 [data-atl="evidence-field"] textarea:focus-visible { outline: 2px solid var(--dsw-alias-border-l2); outline-offset: 1px; }
+/* QA review lanes (#175): lane rung, review rate, reason and referee controls. */
+[data-atl="lanes-section"] { display: flex; flex-direction: column; gap: 12px; }
+[data-atl="lanes-head"] { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+[data-atl="lanes-policy"] { font-size: 11.5px; color: var(--dsw-alias-label-tertiary); }
+[data-atl="lane-create-form"],
+[data-atl="lane-outcome-form"],
+[data-atl="lane-decision-form"] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+[data-atl="lanes-section"] input,
+[data-atl="lanes-section"] select {
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+}
+[data-atl="lanes-section"] input { flex: 1 1 110px; }
+[data-atl="lanes-section"] button {
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  padding: 5px 10px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+[data-atl="lanes-section"] button:hover { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l2); }
+[data-atl="lane-create"] { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-bg-layer-1); border-color: transparent; }
+[data-atl="lanes-list"] { display: flex; flex-direction: column; gap: 10px; }
+[data-atl="lane-card"] { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px; }
+[data-atl="lane-card-head"] { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+[data-atl="lane-title"] { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
+[data-atl="lane-badges"] { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+[data-atl="lane-rung"], [data-atl="lane-rate"] { padding: 1px 6px; border-radius: 5px; background: var(--dsw-alias-bg-layer-2); font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
+[data-atl="lane-counts"] { font-size: 11.5px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+[data-atl="lane-reason"] { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+[data-atl="lane-pending"] { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 8px; background: var(--dsw-alias-bg-layer-2); font-size: 12px; color: var(--dsw-alias-label-secondary); }
+[data-atl="lane-pending-row"] { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+[data-atl="lane-decision"] { display: flex; flex-direction: column; gap: 6px; }
+[data-atl="lane-decision-result"] { padding: 8px; border-radius: 8px; background: var(--dsw-alias-bg-layer-2); font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+[data-atl="lane-decision-result"] strong { color: var(--dsw-alias-label-primary); }
+[data-atl="lanes-section"] input:focus-visible,
+[data-atl="lanes-section"] select:focus-visible,
+[data-atl="lanes-section"] button:focus-visible { outline: 2px solid var(--dsw-alias-border-l2); outline-offset: 1px; }
 /* Browser surfaces belong to the system too. */
 [data-atl] ::selection { background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 30%, transparent); color: var(--dsw-alias-label-primary); }
 [data-atl] textarea,
@@ -1167,7 +1215,7 @@ function installAtlStyles(documentLike = globalThis.document) {
   };
 }
 
-// ../atl-marketplace/deepseek/dsh/web/turn.mjs
+// deepseek/dsh/web/turn.mjs
 var CLEAN_KINDS = /* @__PURE__ */ new Set(["completed"]);
 var DIRTY_WORDS = /* @__PURE__ */ new Set([
   "failed",
@@ -1203,7 +1251,7 @@ function turnFinishedCleanly(turn) {
   return !words.some((value) => DIRTY_WORDS.has(value));
 }
 
-// ../atl-marketplace/deepseek/plugins/atl-trust-client.mjs
+// deepseek/plugins/atl-trust-client.mjs
 var h = import_react.default.createElement;
 var { useEffect, useRef, useState } = import_react.default;
 var PACKAGE = "@depie99/dsh-atl-trust";
@@ -2223,6 +2271,271 @@ function EvidenceForm({ itemId, questions, sessionId, onDone }) {
     )
   );
 }
+function LaneOutcomeForm(props) {
+  const lane = props.lane;
+  const sessionId = props.sessionId;
+  const [changeId, setChangeId] = useState("");
+  const [checkerId, setCheckerId] = useState("qa-checker");
+  const [kind, setKind] = useState("clean");
+  const [source, setSource] = useState("check");
+  const [attribution, setAttribution] = useState("confirmed");
+  const [busy, setBusy] = useState(false);
+  const submit = async (event) => {
+    if (event && typeof event.preventDefault === "function") event.preventDefault();
+    if (!changeId.trim() || !checkerId.trim()) return;
+    setBusy(true);
+    await postAction({
+      action: "lane-record-outcome",
+      lane: lane.lane,
+      changeId: changeId.trim(),
+      checkerId: checkerId.trim(),
+      kind,
+      source,
+      attribution,
+      sessionId: sessionId || null
+    });
+    setBusy(false);
+    setChangeId("");
+  };
+  return h(
+    "form",
+    { "data-atl": "lane-outcome-form", onSubmit: (event) => {
+      void submit(event);
+    } },
+    h("input", { "data-atl": "lane-change", value: changeId, placeholder: "Change id", "aria-label": "Change id", onChange: (event) => setChangeId(event.target.value) }),
+    h("input", { "data-atl": "lane-checker", value: checkerId, placeholder: "Checker id", "aria-label": "Checker id", onChange: (event) => setCheckerId(event.target.value) }),
+    h(
+      "select",
+      { "data-atl": "lane-kind", value: kind, "aria-label": "Outcome kind", onChange: (event) => setKind(event.target.value) },
+      h("option", { value: "clean" }, "Clean check"),
+      h("option", { value: "defect" }, "Defect")
+    ),
+    h(
+      "select",
+      { "data-atl": "lane-source", value: source, "aria-label": "Outcome source", onChange: (event) => setSource(event.target.value) },
+      h("option", { value: "check" }, "Completed check"),
+      h("option", { value: "post-merge" }, "Post-merge defect"),
+      h("option", { value: "revert" }, "Confirmed revert"),
+      h("option", { value: "fixup" }, "Fix-up")
+    ),
+    h(
+      "select",
+      { "data-atl": "lane-attribution", value: attribution, "aria-label": "Attribution", onChange: (event) => setAttribution(event.target.value) },
+      h("option", { value: "confirmed" }, "Attributable now"),
+      h("option", { value: "disputed" }, "Disputed (pending QA)")
+    ),
+    h("button", { type: "submit", "data-atl": "lane-record", disabled: busy }, busy ? "Recording\u2026" : "Record outcome")
+  );
+}
+function LaneReviewPanel(props) {
+  const lane = props.lane;
+  const sessionId = props.sessionId;
+  const checkerFamilies = props.checkerFamilies && typeof props.checkerFamilies === "object" ? props.checkerFamilies : {};
+  const familyNames = Object.keys(checkerFamilies);
+  const [lookupChange, setLookupChange] = useState("");
+  const [decisions, setDecisions] = useState(null);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [review, setReview] = useState({ changeId: "", revision: "", verdict: "approved", reviewer: "" });
+  const [readyRow, setReadyRow] = useState({ changeId: "", revision: "" });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null);
+  const list = async (event) => {
+    if (event && typeof event.preventDefault === "function") event.preventDefault();
+    setLookupBusy(true);
+    const result = await postAction({
+      action: "lane-decisions",
+      lane: lane.lane,
+      changeId: lookupChange.trim() || void 0,
+      sessionId: sessionId || null
+    });
+    setDecisions(Array.isArray(result && result.decisions) ? result.decisions : []);
+    setLookupBusy(false);
+  };
+  const completeReview = async (event) => {
+    if (event && typeof event.preventDefault === "function") event.preventDefault();
+    if (!review.changeId.trim() || !review.revision.trim()) return;
+    setBusy(true);
+    const result = await postAction({
+      action: "lane-complete-review",
+      lane: lane.lane,
+      changeId: review.changeId.trim(),
+      revision: review.revision.trim(),
+      verdict: review.verdict,
+      reviewer: review.reviewer.trim() || void 0,
+      sessionId: sessionId || null
+    });
+    setBusy(false);
+    setNote(result && !result.error ? "Completed review recorded for " + review.changeId.trim() + " @ " + review.revision.trim() + "." : result && result.error || "Could not record the completed review.");
+  };
+  const markReady = async (event) => {
+    if (event && typeof event.preventDefault === "function") event.preventDefault();
+    if (!readyRow.changeId.trim() || !readyRow.revision.trim()) return;
+    setBusy(true);
+    const result = await postAction({
+      action: "lane-mark-ready",
+      lane: lane.lane,
+      changeId: readyRow.changeId.trim(),
+      revision: readyRow.revision.trim(),
+      sessionId: sessionId || null
+    });
+    setBusy(false);
+    setNote(result && result.ready ? result.reason || "Marked ready." : result && (result.reason || result.error) || "Not ready.");
+  };
+  return h(
+    "div",
+    { "data-atl": "lane-review-panel" },
+    familyNames.length > 0 ? h("div", { "data-atl": "lane-families" }, "Checker families: " + familyNames.map((key) => key + " \u2192 " + checkerFamilies[key]).join(", ")) : null,
+    h(
+      "form",
+      { "data-atl": "lane-decisions-form", onSubmit: (event) => {
+        void list(event);
+      } },
+      h("input", { "data-atl": "lane-decisions-change", value: lookupChange, placeholder: "Change id (empty lists all)", "aria-label": "Change id to look up", onChange: (event) => setLookupChange(event.target.value) }),
+      h("button", { type: "submit", "data-atl": "lane-decisions-list", disabled: lookupBusy }, lookupBusy ? "Listing\u2026" : "List recorded decisions")
+    ),
+    decisions !== null ? decisions.length === 0 ? h("div", { "data-atl": "lane-decisions-empty" }, "No recorded decision. Decisions are created when a change is handed off to QA with its revision locked.") : h(
+      "div",
+      { "data-atl": "lane-decisions-result" },
+      decisions.map((row, index) => h(
+        "div",
+        { key: "decision-" + index, "data-atl": "lane-decision-row", "data-review-required": row.reviewRequired ? "true" : "false", "data-ready": row.ready ? "true" : "false" },
+        h("strong", null, row.manual ? "Manual review" : row.reviewRequired ? "Review required" : "Not selected"),
+        h("span", null, " \xB7 " + row.changeId + " @ " + (row.revision || "?")),
+        h("span", null, row.ready ? " \xB7 Ready" : row.reviewComplete ? " \xB7 Review done, not ready" : " \xB7 Awaiting review"),
+        h("span", null, " \xB7 " + row.reason)
+      ))
+    ) : null,
+    h(
+      "form",
+      { "data-atl": "lane-review-complete-form", onSubmit: (event) => {
+        void completeReview(event);
+      } },
+      h("input", { "data-atl": "lane-review-complete-change", value: review.changeId, placeholder: "Change id", "aria-label": "Reviewed change id", onChange: (event) => setReview({ ...review, changeId: event.target.value }) }),
+      h("input", { "data-atl": "lane-review-complete-revision", value: review.revision, placeholder: "Revision", "aria-label": "Reviewed revision", onChange: (event) => setReview({ ...review, revision: event.target.value }) }),
+      h(
+        "select",
+        { "data-atl": "lane-review-complete-verdict", value: review.verdict, "aria-label": "Review verdict", onChange: (event) => setReview({ ...review, verdict: event.target.value }) },
+        h("option", { value: "approved" }, "Approved"),
+        h("option", { value: "changes-requested" }, "Changes requested")
+      ),
+      h("input", { "data-atl": "lane-review-complete-reviewer", value: review.reviewer, placeholder: "Reviewer (optional)", "aria-label": "Reviewer", onChange: (event) => setReview({ ...review, reviewer: event.target.value }) }),
+      h("button", { type: "submit", "data-atl": "lane-review-complete", disabled: busy }, busy ? "Saving\u2026" : "Record completed review")
+    ),
+    h(
+      "form",
+      { "data-atl": "lane-ready-form", onSubmit: (event) => {
+        void markReady(event);
+      } },
+      h("input", { "data-atl": "lane-ready-change", value: readyRow.changeId, placeholder: "Change id", "aria-label": "Ready change id", onChange: (event) => setReadyRow({ ...readyRow, changeId: event.target.value }) }),
+      h("input", { "data-atl": "lane-ready-revision", value: readyRow.revision, placeholder: "Revision", "aria-label": "Ready revision", onChange: (event) => setReadyRow({ ...readyRow, revision: event.target.value }) }),
+      h("button", { type: "submit", "data-atl": "lane-mark-ready", disabled: busy }, busy ? "Marking\u2026" : "Mark ready")
+    ),
+    note ? h("div", { "data-atl": "lane-review-note" }, note) : null
+  );
+}
+function LaneCard(props) {
+  const lane = props.lane;
+  const sessionId = props.sessionId;
+  const resolve = (pending2, resolution) => {
+    void postAction({
+      action: "lane-resolve-outcome",
+      lane: lane.lane,
+      targetEventId: pending2.eventId || void 0,
+      targetObservationKey: pending2.observationKey || void 0,
+      resolution,
+      sessionId: sessionId || null
+    });
+  };
+  const pending = Array.isArray(lane.pending) ? lane.pending : [];
+  const counts = lane.counts && typeof lane.counts === "object" ? lane.counts : {};
+  const defectCount = counts.defects || 0;
+  const followUpCount = counts.followUp || 0;
+  return h(
+    "div",
+    { "data-atl": "lane-card", "data-lane": lane.key, "data-rung": lane.rung },
+    h(
+      "div",
+      { "data-atl": "lane-card-head" },
+      h(
+        "div",
+        null,
+        h("div", { "data-atl": "lane-title" }, lane.label),
+        h(
+          "div",
+          { "data-atl": "lane-badges" },
+          h("span", { "data-atl": "lane-rung" }, "Rung " + lane.labelRung),
+          h("span", { "data-atl": "lane-rate" }, lane.reviewRate + "% review")
+        )
+      ),
+      h(
+        "span",
+        { "data-atl": "lane-counts" },
+        (counts.clean || 0) + " clean \xB7 " + defectCount + " " + (defectCount === 1 ? "defect" : "defects") + ((counts.pending || 0) > 0 ? " \xB7 " + counts.pending + " pending" : "") + (followUpCount > 0 ? " \xB7 " + followUpCount + " follow-up" : "")
+      )
+    ),
+    h("div", { "data-atl": "lane-reason" }, lane.reason || ""),
+    pending.length > 0 ? h(
+      "div",
+      { "data-atl": "lane-pending" },
+      ...pending.map((entry, index) => h(
+        "div",
+        { key: "pending-" + index, "data-atl": "lane-pending-row" },
+        h("span", null, entry.kind + " on " + entry.changeId + " by " + entry.checkerId + " (disputed)"),
+        h("button", { type: "button", "data-atl": "lane-resolve-confirm", onClick: () => resolve(entry, "confirmed") }, "Confirm"),
+        h("button", { type: "button", "data-atl": "lane-resolve-reject", onClick: () => resolve(entry, "rejected") }, "Reject")
+      ))
+    ) : null,
+    h(LaneOutcomeForm, { lane, sessionId }),
+    h(LaneReviewPanel, { lane, sessionId, checkerFamilies: props.checkerFamilies })
+  );
+}
+function LaneSection(props) {
+  const snapshot = props.snapshot;
+  const sessionId = props.sessionId;
+  const data = snapshot && snapshot.lanes && typeof snapshot.lanes === "object" ? snapshot.lanes : null;
+  if (!data || !data.policy) return null;
+  const items = Array.isArray(data.items) ? data.items : [];
+  const [repository, setRepository] = useState("synthetic-repo");
+  const [taskKind, setTaskKind] = useState("feature_work");
+  const [model, setModel] = useState("synthetic-model");
+  const [busy, setBusy] = useState(false);
+  const create = async (event) => {
+    if (event && typeof event.preventDefault === "function") event.preventDefault();
+    if (!repository.trim() || !taskKind.trim() || !model.trim()) return;
+    setBusy(true);
+    await postAction({
+      action: "lane-create",
+      lane: { repository: repository.trim(), taskKind: taskKind.trim(), model: model.trim() },
+      sessionId: sessionId || null
+    });
+    setBusy(false);
+  };
+  return h(
+    "div",
+    { "data-atl": "lanes-section" },
+    h(
+      "div",
+      { "data-atl": "lanes-head" },
+      h("div", { "data-atl": "trust-section-title" }, "QA review lanes"),
+      h("div", { "data-atl": "lanes-policy" }, "Policy v" + data.policy.version + " \xB7 positive floor " + data.policy.floorPercent + "% at every rung")
+    ),
+    h(
+      "form",
+      { "data-atl": "lane-create-form", onSubmit: (event) => {
+        void create(event);
+      } },
+      h("input", { "data-atl": "lane-repo", value: repository, placeholder: "Repository", "aria-label": "Lane repository", onChange: (event) => setRepository(event.target.value) }),
+      h("input", { "data-atl": "lane-task-kind", value: taskKind, placeholder: "Task kind", "aria-label": "Lane task kind", onChange: (event) => setTaskKind(event.target.value) }),
+      h("input", { "data-atl": "lane-model", value: model, placeholder: "Model", "aria-label": "Lane model", onChange: (event) => setModel(event.target.value) }),
+      h("button", { type: "submit", "data-atl": "lane-create", disabled: busy }, busy ? "Creating\u2026" : "Create lane")
+    ),
+    items.length === 0 ? h("p", { "data-atl": "lanes-empty" }, "No lanes yet. A new lane starts at L0 with 100% review.") : h(
+      "div",
+      { "data-atl": "lanes-list" },
+      ...items.map((lane) => h(LaneCard, { key: lane.key, lane, sessionId, checkerFamilies: data.checkerFamilies }))
+    )
+  );
+}
 function TrustTabBody(props) {
   const snapshot = useSnapshot(props.sessionId);
   const info = typeof props.useTabInfo === "function" ? props.useTabInfo() : null;
@@ -2330,6 +2643,7 @@ function TrustTabBody(props) {
       ),
       reason ? h("div", { "data-atl": "trust-why" }, reason) : null
     ),
+    h(LaneSection, { snapshot, sessionId: props.sessionId }),
     showForm ? h(EvidenceForm, {
       itemId: selectedBySession ? itemId : "",
       questions: selectedBySession ? questions : [],
@@ -2653,7 +2967,7 @@ function apply(ctx) {
   contribute(ctx, "plugins.bundle.config", { key: PACKAGE }, BundleConfig);
 }
 
-// ../atl-marketplace/deepseek/plugins/deepseek-client.mjs
+// deepseek/plugins/deepseek-client.mjs
 var h2 = import_react2.default.createElement;
 var PANEL = "atl-control-plane";
 var SURFACE_LABELS = [

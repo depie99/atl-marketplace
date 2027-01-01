@@ -583,11 +583,12 @@ function nativeCopy(status, questions, rung, verdict) {
 }
 
 /** Fetch one receipt's markdown through the host route (preview-aware). */
-function fetchReceipt(itemId, href, setText) {
+function fetchReceipt(itemId, href, sessionId, setText) {
   const preview = previewDataset();
   const raw = href || ('api/atl/trust/receipt?item=' + encodeURIComponent(itemId));
   const target = new URL(raw, document.baseURI);
   if (preview) target.searchParams.set('preview', preview);
+  if (sessionId) target.searchParams.set('session', sessionId);
   void fetch(target.href, { headers: { accept: 'application/json' }, credentials: 'same-origin' })
     .then((response) => (response.ok ? response.json() : null))
     .then((body) => { setText(body && typeof body.markdown === 'string' && body.markdown ? body.markdown : 'Receipt unavailable.'); })
@@ -600,7 +601,7 @@ function NativeCard(props) {
   const copy = nativeCopy(status, questions, rung, verdict);
   const openReceipt = () => {
     if (receiptText) { setReceiptText(''); return; }
-    fetchReceipt(itemId, props.receiptHref, setReceiptText);
+    fetchReceipt(itemId, props.receiptHref, sessionId, setReceiptText);
   };
   return h('div', {
     'data-atl': 'card', 'data-atl-scope': scope, 'data-item': itemId, 'data-status': status,
@@ -1173,6 +1174,216 @@ function EvidenceForm({ itemId, questions, sessionId, onDone }) {
   );
 }
 
+function LaneOutcomeForm(props) {
+  const lane = props.lane;
+  const sessionId = props.sessionId;
+  const [changeId, setChangeId] = useState('');
+  const [checkerId, setCheckerId] = useState('qa-checker');
+  const [kind, setKind] = useState('clean');
+  const [source, setSource] = useState('check');
+  const [attribution, setAttribution] = useState('confirmed');
+  const [busy, setBusy] = useState(false);
+  const submit = async (event) => {
+    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+    if (!changeId.trim() || !checkerId.trim()) return;
+    setBusy(true);
+    await postAction({
+      action: 'lane-record-outcome',
+      lane: lane.lane,
+      changeId: changeId.trim(),
+      checkerId: checkerId.trim(),
+      kind, source, attribution,
+      sessionId: sessionId || null,
+    });
+    setBusy(false);
+    setChangeId('');
+  };
+  return h('form', { 'data-atl': 'lane-outcome-form', onSubmit: (event) => { void submit(event); } },
+    h('input', { 'data-atl': 'lane-change', value: changeId, placeholder: 'Change id', 'aria-label': 'Change id', onChange: (event) => setChangeId(event.target.value) }),
+    h('input', { 'data-atl': 'lane-checker', value: checkerId, placeholder: 'Checker id', 'aria-label': 'Checker id', onChange: (event) => setCheckerId(event.target.value) }),
+    h('select', { 'data-atl': 'lane-kind', value: kind, 'aria-label': 'Outcome kind', onChange: (event) => setKind(event.target.value) },
+      h('option', { value: 'clean' }, 'Clean check'),
+      h('option', { value: 'defect' }, 'Defect')),
+    h('select', { 'data-atl': 'lane-source', value: source, 'aria-label': 'Outcome source', onChange: (event) => setSource(event.target.value) },
+      h('option', { value: 'check' }, 'Completed check'),
+      h('option', { value: 'post-merge' }, 'Post-merge defect'),
+      h('option', { value: 'revert' }, 'Confirmed revert'),
+      h('option', { value: 'fixup' }, 'Fix-up')),
+    h('select', { 'data-atl': 'lane-attribution', value: attribution, 'aria-label': 'Attribution', onChange: (event) => setAttribution(event.target.value) },
+      h('option', { value: 'confirmed' }, 'Attributable now'),
+      h('option', { value: 'disputed' }, 'Disputed (pending QA)')),
+    h('button', { type: 'submit', 'data-atl': 'lane-record', disabled: busy }, busy ? 'Recording\u2026' : 'Record outcome'));
+}
+
+// Reviewer panel: per-change review decisions are private to the QA handoff.
+// This surface can only list decisions already recorded at handoff and work
+// them (complete review, mark ready); it never computes a decision for an
+// arbitrary id. Aggregate rung and rate stay on the lane card for everyone.
+function LaneReviewPanel(props) {
+  const lane = props.lane;
+  const sessionId = props.sessionId;
+  const checkerFamilies = props.checkerFamilies && typeof props.checkerFamilies === 'object' ? props.checkerFamilies : {};
+  const familyNames = Object.keys(checkerFamilies);
+  const [lookupChange, setLookupChange] = useState('');
+  const [decisions, setDecisions] = useState(null);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [review, setReview] = useState({ changeId: '', revision: '', verdict: 'approved', reviewer: '' });
+  const [readyRow, setReadyRow] = useState({ changeId: '', revision: '' });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null);
+  const list = async (event) => {
+    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+    setLookupBusy(true);
+    const result = await postAction({
+      action: 'lane-decisions',
+      lane: lane.lane,
+      changeId: lookupChange.trim() || undefined,
+      sessionId: sessionId || null,
+    });
+    setDecisions(Array.isArray(result && result.decisions) ? result.decisions : []);
+    setLookupBusy(false);
+  };
+  const completeReview = async (event) => {
+    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+    if (!review.changeId.trim() || !review.revision.trim()) return;
+    setBusy(true);
+    const result = await postAction({
+      action: 'lane-complete-review',
+      lane: lane.lane,
+      changeId: review.changeId.trim(),
+      revision: review.revision.trim(),
+      verdict: review.verdict,
+      reviewer: review.reviewer.trim() || undefined,
+      sessionId: sessionId || null,
+    });
+    setBusy(false);
+    setNote(result && !result.error
+      ? 'Completed review recorded for ' + review.changeId.trim() + ' @ ' + review.revision.trim() + '.'
+      : (result && result.error) || 'Could not record the completed review.');
+  };
+  const markReady = async (event) => {
+    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+    if (!readyRow.changeId.trim() || !readyRow.revision.trim()) return;
+    setBusy(true);
+    const result = await postAction({
+      action: 'lane-mark-ready',
+      lane: lane.lane,
+      changeId: readyRow.changeId.trim(),
+      revision: readyRow.revision.trim(),
+      sessionId: sessionId || null,
+    });
+    setBusy(false);
+    setNote(result && result.ready ? (result.reason || 'Marked ready.') : (result && (result.reason || result.error)) || 'Not ready.');
+  };
+  return h('div', { 'data-atl': 'lane-review-panel' },
+    familyNames.length > 0
+      ? h('div', { 'data-atl': 'lane-families' }, 'Checker families: '
+          + familyNames.map((key) => key + ' \u2192 ' + checkerFamilies[key]).join(', '))
+      : null,
+    h('form', { 'data-atl': 'lane-decisions-form', onSubmit: (event) => { void list(event); } },
+      h('input', { 'data-atl': 'lane-decisions-change', value: lookupChange, placeholder: 'Change id (empty lists all)', 'aria-label': 'Change id to look up', onChange: (event) => setLookupChange(event.target.value) }),
+      h('button', { type: 'submit', 'data-atl': 'lane-decisions-list', disabled: lookupBusy }, lookupBusy ? 'Listing\u2026' : 'List recorded decisions')),
+    decisions !== null
+      ? decisions.length === 0
+        ? h('div', { 'data-atl': 'lane-decisions-empty' }, 'No recorded decision. Decisions are created when a change is handed off to QA with its revision locked.')
+        : h('div', { 'data-atl': 'lane-decisions-result' },
+            decisions.map((row, index) => h('div', { key: 'decision-' + index, 'data-atl': 'lane-decision-row', 'data-review-required': row.reviewRequired ? 'true' : 'false', 'data-ready': row.ready ? 'true' : 'false' },
+              h('strong', null, row.manual ? 'Manual review' : (row.reviewRequired ? 'Review required' : 'Not selected')),
+              h('span', null, ' \u00b7 ' + row.changeId + ' @ ' + (row.revision || '?')),
+              h('span', null, row.ready ? ' \u00b7 Ready' : (row.reviewComplete ? ' \u00b7 Review done, not ready' : ' \u00b7 Awaiting review')),
+              h('span', null, ' \u00b7 ' + row.reason))))
+      : null,
+    h('form', { 'data-atl': 'lane-review-complete-form', onSubmit: (event) => { void completeReview(event); } },
+      h('input', { 'data-atl': 'lane-review-complete-change', value: review.changeId, placeholder: 'Change id', 'aria-label': 'Reviewed change id', onChange: (event) => setReview({ ...review, changeId: event.target.value }) }),
+      h('input', { 'data-atl': 'lane-review-complete-revision', value: review.revision, placeholder: 'Revision', 'aria-label': 'Reviewed revision', onChange: (event) => setReview({ ...review, revision: event.target.value }) }),
+      h('select', { 'data-atl': 'lane-review-complete-verdict', value: review.verdict, 'aria-label': 'Review verdict', onChange: (event) => setReview({ ...review, verdict: event.target.value }) },
+        h('option', { value: 'approved' }, 'Approved'),
+        h('option', { value: 'changes-requested' }, 'Changes requested')),
+      h('input', { 'data-atl': 'lane-review-complete-reviewer', value: review.reviewer, placeholder: 'Reviewer (optional)', 'aria-label': 'Reviewer', onChange: (event) => setReview({ ...review, reviewer: event.target.value }) }),
+      h('button', { type: 'submit', 'data-atl': 'lane-review-complete', disabled: busy }, busy ? 'Saving\u2026' : 'Record completed review')),
+    h('form', { 'data-atl': 'lane-ready-form', onSubmit: (event) => { void markReady(event); } },
+      h('input', { 'data-atl': 'lane-ready-change', value: readyRow.changeId, placeholder: 'Change id', 'aria-label': 'Ready change id', onChange: (event) => setReadyRow({ ...readyRow, changeId: event.target.value }) }),
+      h('input', { 'data-atl': 'lane-ready-revision', value: readyRow.revision, placeholder: 'Revision', 'aria-label': 'Ready revision', onChange: (event) => setReadyRow({ ...readyRow, revision: event.target.value }) }),
+      h('button', { type: 'submit', 'data-atl': 'lane-mark-ready', disabled: busy }, busy ? 'Marking\u2026' : 'Mark ready')),
+    note ? h('div', { 'data-atl': 'lane-review-note' }, note) : null);
+}
+
+function LaneCard(props) {
+  const lane = props.lane;
+  const sessionId = props.sessionId;
+  const resolve = (pending, resolution) => {
+    void postAction({
+      action: 'lane-resolve-outcome',
+      lane: lane.lane,
+      targetEventId: pending.eventId || undefined,
+      targetObservationKey: pending.observationKey || undefined,
+      resolution,
+      sessionId: sessionId || null,
+    });
+  };
+  const pending = Array.isArray(lane.pending) ? lane.pending : [];
+  const counts = lane.counts && typeof lane.counts === 'object' ? lane.counts : {};
+  const defectCount = counts.defects || 0;
+  const followUpCount = counts.followUp || 0;
+  return h('div', { 'data-atl': 'lane-card', 'data-lane': lane.key, 'data-rung': lane.rung },
+    h('div', { 'data-atl': 'lane-card-head' },
+      h('div', null,
+        h('div', { 'data-atl': 'lane-title' }, lane.label),
+        h('div', { 'data-atl': 'lane-badges' },
+          h('span', { 'data-atl': 'lane-rung' }, 'Rung ' + lane.labelRung),
+          h('span', { 'data-atl': 'lane-rate' }, lane.reviewRate + '% review'))),
+      h('span', { 'data-atl': 'lane-counts' },
+        (counts.clean || 0) + ' clean \u00b7 ' + defectCount + ' ' + (defectCount === 1 ? 'defect' : 'defects')
+        + ((counts.pending || 0) > 0 ? ' \u00b7 ' + counts.pending + ' pending' : '')
+        + (followUpCount > 0 ? ' \u00b7 ' + followUpCount + ' follow-up' : ''))),
+    h('div', { 'data-atl': 'lane-reason' }, lane.reason || ''),
+    pending.length > 0
+      ? h('div', { 'data-atl': 'lane-pending' },
+          ...pending.map((entry, index) => h('div', { key: 'pending-' + index, 'data-atl': 'lane-pending-row' },
+            h('span', null, entry.kind + ' on ' + entry.changeId + ' by ' + entry.checkerId + ' (disputed)'),
+            h('button', { type: 'button', 'data-atl': 'lane-resolve-confirm', onClick: () => resolve(entry, 'confirmed') }, 'Confirm'),
+            h('button', { type: 'button', 'data-atl': 'lane-resolve-reject', onClick: () => resolve(entry, 'rejected') }, 'Reject'))))
+      : null,
+    h(LaneOutcomeForm, { lane: lane, sessionId: sessionId }),
+    h(LaneReviewPanel, { lane: lane, sessionId: sessionId, checkerFamilies: props.checkerFamilies }));
+}
+
+function LaneSection(props) {
+  const snapshot = props.snapshot;
+  const sessionId = props.sessionId;
+  const data = snapshot && snapshot.lanes && typeof snapshot.lanes === 'object' ? snapshot.lanes : null;
+  if (!data || !data.policy) return null;
+  const items = Array.isArray(data.items) ? data.items : [];
+  const [repository, setRepository] = useState('synthetic-repo');
+  const [taskKind, setTaskKind] = useState('feature_work');
+  const [model, setModel] = useState('synthetic-model');
+  const [busy, setBusy] = useState(false);
+  const create = async (event) => {
+    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+    if (!repository.trim() || !taskKind.trim() || !model.trim()) return;
+    setBusy(true);
+    await postAction({
+      action: 'lane-create',
+      lane: { repository: repository.trim(), taskKind: taskKind.trim(), model: model.trim() },
+      sessionId: sessionId || null,
+    });
+    setBusy(false);
+  };
+  return h('div', { 'data-atl': 'lanes-section' },
+    h('div', { 'data-atl': 'lanes-head' },
+      h('div', { 'data-atl': 'trust-section-title' }, 'QA review lanes'),
+      h('div', { 'data-atl': 'lanes-policy' }, 'Policy v' + data.policy.version + ' \u00b7 positive floor ' + data.policy.floorPercent + '% at every rung')),
+    h('form', { 'data-atl': 'lane-create-form', onSubmit: (event) => { void create(event); } },
+      h('input', { 'data-atl': 'lane-repo', value: repository, placeholder: 'Repository', 'aria-label': 'Lane repository', onChange: (event) => setRepository(event.target.value) }),
+      h('input', { 'data-atl': 'lane-task-kind', value: taskKind, placeholder: 'Task kind', 'aria-label': 'Lane task kind', onChange: (event) => setTaskKind(event.target.value) }),
+      h('input', { 'data-atl': 'lane-model', value: model, placeholder: 'Model', 'aria-label': 'Lane model', onChange: (event) => setModel(event.target.value) }),
+      h('button', { type: 'submit', 'data-atl': 'lane-create', disabled: busy }, busy ? 'Creating\u2026' : 'Create lane')),
+    items.length === 0
+      ? h('p', { 'data-atl': 'lanes-empty' }, 'No lanes yet. A new lane starts at L0 with 100% review.')
+      : h('div', { 'data-atl': 'lanes-list' },
+          ...items.map((lane) => h(LaneCard, { key: lane.key, lane: lane, sessionId: sessionId, checkerFamilies: data.checkerFamilies }))));
+}
+
 function TrustTabBody(props) {
   const snapshot = useSnapshot(props.sessionId);
   const info = typeof props.useTabInfo === 'function' ? props.useTabInfo() : null;
@@ -1232,7 +1443,7 @@ function TrustTabBody(props) {
   const recheck = () => { void postAction({ action: 'recheck', itemId, sessionId: props.sessionId || null }); };
   const openReceipt = () => {
     if (receiptText) { setReceiptText(''); return; }
-    fetchReceipt(itemId, snapshot.receipt && typeof snapshot.receipt.href === 'string' ? snapshot.receipt.href : '', setReceiptText);
+    fetchReceipt(itemId, snapshot.receipt && typeof snapshot.receipt.href === 'string' ? snapshot.receipt.href : '', props.sessionId, setReceiptText);
   };
   const reason = trust && Array.isArray(trust.whyNot) && trust.whyNot.length > 0
     ? (typeof trust.whyNot[0] === 'string' ? trust.whyNot[0] : String(trust.whyNot[0].text || ''))
@@ -1286,6 +1497,7 @@ function TrustTabBody(props) {
       ),
       reason ? h('div', { 'data-atl': 'trust-why' }, reason) : null,
     ),
+    h(LaneSection, { snapshot: snapshot, sessionId: props.sessionId }),
     showForm
       ? h(EvidenceForm, {
           itemId: selectedBySession ? itemId : '',

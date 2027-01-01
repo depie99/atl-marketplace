@@ -1,0 +1,86 @@
+{
+  "testedAt": "2027-01-01T16:27:42.315Z",
+  "testedRevision": "a427f8d8cc19275c73d67dec64d3ac38ef837af4",
+  "workingTreeChanges": [
+    "M deepseek/atl-release.json",
+    " M deepseek/dsh/QA-REVIEW-POLICY.md",
+    " M deepseek/dsh/lib/lanes.mjs",
+    " M deepseek/dsh/lib/store.mjs",
+    " M deepseek/dsh/test/lane_live_walkthrough.mjs",
+    " M deepseek/dsh/test/lane_review_policy_test.mjs",
+    " M deepseek/plugin-ui/deepseek-client.js",
+    " M deepseek/plugins/atl-trust-client.mjs",
+    " M deepseek/plugins/atl-trust-host.mjs",
+    "?? deepseek/release/"
+  ],
+  "environment": {
+    "node": "v24.23.0",
+    "platform": "win32 x64",
+    "browser": "Playwright Chromium (headless, isolated profile)",
+    "workspace": "D:\\AgentData\\Temp\\atl-lane-live-3nDj1R",
+    "tempDir": "D:\\AgentData\\Temp"
+  },
+  "cases": [
+    {
+      "name": "live: create fresh lane in Trust tab",
+      "status": "PASS",
+      "expected": "new lane shows L0, 100% review, reason",
+      "observed": "lane-card shows L0 · 100% review · new-lane reason"
+    },
+    {
+      "name": "live: QA handoff persists one decision; arbitrary preview removed",
+      "status": "PASS",
+      "expected": "reviewRequired decision persisted for SYN-C-001 @ rev-a1; lane-decide-review is gone; unknown id lists nothing",
+      "observed": "decision L0 100% review persisted; retry duplicate; preview 400; unknown id empty"
+    },
+    {
+      "name": "live: reviewer completes the review and marks the revision ready",
+      "status": "PASS",
+      "expected": "blocked until completed review; ready after; persisted",
+      "observed": "gate refused before review, then SYN-C-001 @ rev-a1 shows Ready"
+    },
+    {
+      "name": "live: promotion boundary at 5 clean outcomes",
+      "status": "PASS",
+      "expected": "4 cleans stay L0; 5th promotes to L1 80%",
+      "observed": "Trust tab shows L1 · 80% review · promoted reason"
+    },
+    {
+      "name": "live: two checker aliases on one change earn one credit",
+      "status": "PASS",
+      "expected": "mapping resolves both aliases to fam-alpha; ledger stores one observation",
+      "observed": "counts stay 6 clean; ledger has 1 SYN-C-006 clean observation with family fam-alpha"
+    },
+    {
+      "name": "live: restart preserves lane state, decision, readiness and mapping",
+      "status": "PASS",
+      "expected": "fresh runtime replays L1, 80%, 6 clean, decision, ready, families",
+      "observed": "after restart lane is L1 · 80% · 6 clean · 1 decision · 1 ready · history 7 entries"
+    },
+    {
+      "name": "live: late post-merge defect supersedes clean evidence",
+      "status": "PASS",
+      "expected": "L1 80% -> L0 100%, clean credit 6 -> 5, reason names supersede",
+      "observed": "Trust tab shows L0 · 100% review · 5 clean · 1 defect · supersede reason"
+    },
+    {
+      "name": "live: lane state in the /trust CLI report",
+      "status": "PASS",
+      "expected": "aggregate rung, rate and supersede reason listed",
+      "observed": "report shows rung L0, review 100%, supersede reason"
+    },
+    {
+      "name": "live: screenshot evidence of Trust tab lane state and reviewer panel",
+      "status": "PASS",
+      "expected": "screenshot shows lane rung, rate, reason, counts, decisions and readiness",
+      "observed": "deepseek/evidence/lane-review-policy.png"
+    },
+    {
+      "name": "live: refusal message screenshot",
+      "status": "PASS",
+      "expected": "per-path and generic messages show class, ceiling, required level and ATL_TOOL_CEILING",
+      "observed": "deepseek/evidence/refusal-message.png"
+    }
+  ],
+  "result": "PASS"
+}
