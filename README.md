@@ -24,11 +24,11 @@ DSH owns the sidebar, conversations, and sessions. The Overnight view uses
 the bundled runtime's batch controls and reports the state recorded by ATL.
 
 <!-- generated:release-summary:start -->
-DeepSeek release: **0.6.34** (ATL commit `890bd5d1d4ede3b6f5044455f1deca27799c3dbf`, marketplace commit `d8e151d`,
+DeepSeek release: **0.6.34** (ATL commit `d10ea6132be37c908242e1096b6c5c3ab79d2759`, marketplace commit `b4a3851`,
 `engines.dsh`: `0.2.3-alpha.4 || 0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2`), with an embedded Control Plane whose workspace reopens
 automatically after tab switches and reloads, remembers workspaces as one-click
 chips, keeps unsubmitted drafts alive, recovers from a dead control plane, and idles
-at near-zero snapshot traffic. Other harness bundles: **0.6.22** (ATL commit `890bd5d1d4ede3b6f5044455f1deca27799c3dbf`).
+at near-zero snapshot traffic. Other harness bundles: **0.6.22** (ATL commit `d10ea6132be37c908242e1096b6c5c3ab79d2759`).
 <!-- generated:release-summary:end -->
 
 Project home and documentation: [depie99/Agent-Trust-Ladder](https://github.com/depie99/Agent-Trust-Ladder)
